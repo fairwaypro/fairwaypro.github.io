@@ -4769,6 +4769,17 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 function k48Loop(n){requestAnimationFrame(k48Loop);const dt=Math.min(.05,(n-K48.last)/1000);K48.last=n;try{k48Tick(dt)}catch(e){}}
 requestAnimationFrame(k48Loop);
 
+// ===== PACK p49: realistic green slopes =====
+// Real greens: ~1-3% typical tilt, rarely above ~4%; false fronts rarely steeper than ~7-8%.
+const k49GenHole=genHole;
+genHole=function(ci,hi){const H=k49GenHole(ci,hi);try{
+ const g=H&&H.green;if(g&&!H.range){
+  const m=Math.hypot(g.sx||0,g.sz||0),CAP=.032;if(m>CAP){const k=CAP/m;g.sx*=k;g.sz*=k}
+  if(H.ff&&H.ff.len>0){const mx=.035*H.ff.len;if(H.ff.dep>mx)H.ff.dep=mx}
+  if(g.bump>.03)g.bump=.03;
+  if(H.dips)for(const d of H.dips){const m2=.04*d.r;if(Math.abs(d.dep)>m2)d.dep=Math.sign(d.dep)*m2}}
+ }catch(e){}return H};
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
