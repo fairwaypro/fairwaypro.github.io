@@ -4066,13 +4066,12 @@ function k39Build(){
   <div class="k39c k39gm"><div class="lb"><span>GAME MODE</span><span class="arr"><button data-k39="prev" aria-label="Previous mode">‹</button><button data-k39="next" aria-label="Next mode">›</button></span></div><h3></h3><p></p><button class="k39play" data-go="quick">Play<kbd>ENTER</kbd><span>➜</span></button></div>
  </div>
  <div class="k39who">${esc((P.name||'Your golfer'))}${typeof k22Title==='function'&&k22Title()?' · '+esc(k22Title()):''}</div>
- <div class="k39foot"><button data-go="how">How to play</button><button data-go="stats">My stats</button><button ${at('trophy')}>Trophy room</button></div>
+ <div class="k39foot"><button ${at('trophy')}>Trophy room</button></div>
  <div class="k39bd" data-k39="close"></div>
  <aside class="k39dr"><div class="hd"><div><small>LOBBY</small><h2>Menu</h2></div><button class="x" data-k39="close" aria-label="Close">✕</button></div>
   <button class="back" data-k39="close"><span>BACK TO LOBBY</span><span>ESC</span></button>
   <button class="row" data-k39="set"><div><b>Settings</b><span>Graphics, assists, crowds and sound</span></div><span class="ar">›</span></button><div class="setp" id="k39set"></div>
   <button class="row" data-go="how"><div><b>Controls &amp; help</b><span>How to swing, putt and score</span></div><span class="ar">›</span></button>
-  <button class="row" ${at('hub:club')}><div><b>Friends &amp; clubhouse</b><span>Trophies, highlights and friends</span></div><span class="ar">›</span></button>
   <button class="row" ${at('hub:prac')}><div><b>Practice &amp; design</b><span>Driving range and the hole designer</span></div><span class="ar">›</span></button>
   <div class="bt"><button data-go="snd">${mute?'🔇 Unmute':'🔊 Mute audio'}</button><button data-k39="fs">⛶ Fullscreen</button></div></aside>`;
  root.classList.add('k39h');root.appendChild(el);
@@ -4778,6 +4777,8 @@ genHole=function(ci,hi){const H=k49GenHole(ci,hi);try{
   if(H.ff&&H.ff.len>0){const mx=.035*H.ff.len;if(H.ff.dep>mx)H.ff.dep=mx}
   if(g.bump>.03)g.bump=.03;
   if(H.dips)for(const d of H.dips){const m2=.04*d.r;if(Math.abs(d.dep)>m2)d.dep=Math.sign(d.dep)*m2}}
+ 
+ if(H&&!H.range&&H.bunkers)for(const b of H.bunkers){if(b.poly||b.ra==null||b.rl==null)continue;const mn=1.65/YD;/*k49bk: min ~3.3yd wide*/if(b.ra<mn)b.ra=mn;if(b.rl<mn)b.rl=mn}
  }catch(e){}return H};
 
 // ===== PACK p50: Wordle-style Daily card =====
@@ -4967,7 +4968,7 @@ function k51Bun(b){const own=b.items.every(i=>k51Owned(i)),rc=K51R[b.r][1];retur
 function k51Leave(){K51.try={};K51.sel=null}
 function k51Shop(){k51Leave();if(S.phase==='locker'){S.phase='menu';cam.clearViewOffset();golfer.visible=false;ball.visible=false}
  clearInterval(K51.timer);const P=prof(),R=k51Rot(),s=k22St?k51Tier():0;
- openMenu(`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2 style="display:none">Item shop</h2></div>
+ openMenu(`<div class="hdr"><button class="back" data-pk="hub:shop" aria-label="Back">‹</button><h2 style="display:none">Item shop</h2></div>
  <div class="k51h"><div class="k51t">Item <b>Shop</b></div><div style="display:flex;gap:8px;flex-wrap:wrap"><div class="k51chip">New items in <i id="k51cd">${k51Left()}</i></div><div class="k51chip"><i>${(P.money||0).toLocaleString('en-US')}</i> coins</div></div></div>
  <div class="sm">Earn coins from rounds, the daily challenge and your season pass. No real money.</div>
  <div class="k51sec">Featured</div><div class="k51g f">${R.feat.map(i=>k51Card(i,true)).join('')}</div>
@@ -4992,9 +4993,65 @@ function k51Equip(id,on){const it=K51ID[id],o=k51St();if(!it)return;if(on&&k51Ow
 function k51BuyBun(i){const R=k51Rot(),b=R.bn[i],P=prof();if(!b)return;const need=b.items.filter(x=>!k51Owned(x));if(!need.length)return;const cost=Math.round(need.reduce((a,x)=>a+x.p,0)*.75);if((P.money||0)<cost){toast('Not enough coins for this bundle',2200);return}P.money-=cost;LS.set('fp_career',P);const o=k51St();need.forEach(x=>o.own[x.id]=1);b.items.forEach(x=>o.eq[x.cat]=x.id);k51Save(o);K51.try={};toast('Bundle unlocked: '+b.n,2400);k51Refresh();k51Shop()}
 M.addEventListener('click',e=>{const t=e.target.closest('[data-k51]');if(!t)return;const [a,x]=t.dataset.k51.split(':');e.stopPropagation();
  if(a==='shop'){k51Shop();k51Refresh(false);golfer.visible=false}else if(a==='sel')k51Detail(x);else if(a==='buy')k51Buy(x);else if(a==='eq')k51Equip(x,true);else if(a==='un')k51Equip(x,false);else if(a==='bun')k51BuyBun(+x)},true);
-// entry points: home footer link and Locker tabs
-const k51Home=home;home=function(){K51.try={};k51Home.apply(this,arguments);try{const mf=M.querySelector('.mfoot');if(mf&&!mf.querySelector('[data-k51=shop]'))mf.insertAdjacentHTML('afterbegin','<button class="link" data-k51="shop">Item shop</button>')}catch(e){}};
+// entry points: Shop hub (nav > Shop) and Locker tab
+K25.hubs.shop[2].unshift(['k51shop','Item shop','Outfits, hats, gloves, clubs and more. New items every day']);
+K25.hubs.shop[2].forEach(r=>{if(r[0]==='shop')r[2]='Performance balls, gloves and shoes'});
+const k51PA=pkAct;pkAct=function(a){if(a==='k51shop')return k51Shop();return k51PA(a)};
 const k51Tabs=k14Tabs;k14Tabs=function(cur){const h=k51Tabs(cur);return h.replace('</div>','<button data-k51="shop">Item shop</button></div>')};
+
+// ===== PACK p52: whole course visible (routed 18-hole layout, low-detail backdrop of the other holes) =====
+const K52={on:LS.get('fp_k52on',1)!==0,L:{},world:null,key:null};
+function k52Rot(x,z,d){const c=Math.cos(d),s=Math.sin(d);return[x*c+z*s,-x*s+z*c]}
+function k52Poly(H){const p=H.path,o=[],st=Math.max(1,Math.floor(p.length/10));for(let i=0;i<p.length;i+=st)o.push([p[i].x-H.tee.x,p[i].z-H.tee.z]);const l=p[p.length-1];o.push([l.x-H.tee.x,l.z-H.tee.z]);return o}
+function k52Layout(ci){const C=COURSES[ci];if(!C||!C.pars||C.pars.length!==18||C.gen)return null;
+ const Hs=[];for(let h=0;h<18;h++)Hs.push(genHole(ci,h));
+ const poly=Hs.map(k52Poly),a0=Hs.map(H=>Math.atan2(H.tee.dx,H.tee.dz)),ge=Hs.map(H=>[H.green.x-H.tee.x,H.green.z-H.tee.z]);
+ const R=mulberry(ci*7919+101),SEP=150;let best=null,bs=-1;
+ const glob=(j,P,d,G)=>{const q=k52Rot(P[0],P[1],d);return[q[0]+G[0],q[1]+G[1]]};
+ for(let it=0;it<70;it++){const L=[];let worst=1e9;
+  for(let j=0;j<18;j++){let bc=null,bcs=-1;
+   const tries=j?14:1;
+   for(let t=0;t<tries;t++){let G,phi;
+    if(j===0){G=[0,0];phi=R()*6.283}
+    else{const pj=L[j-1],g=glob(j-1,ge[j-1],pj.d,pj.G),dir=R()*6.283,gap=50+R()*35;G=[g[0]+Math.cos(dir)*gap,g[1]+Math.sin(dir)*gap];phi=R()*6.283}
+    const d=phi-a0[j],pts=poly[j].map(P=>glob(j,P,d,G));let cl=1e9;
+    for(let i=0;i<j;i++){const Li=L[i];for(const p of pts){if(i===j-1&&Math.hypot(p[0]-G[0],p[1]-G[1])<120)continue;for(const q of Li.pts){if(i===j-1&&Math.hypot(q[0]-G[0],q[1]-G[1])<120)continue;const dd=Math.hypot(p[0]-q[0],p[1]-q[1]);if(dd<cl)cl=dd}}}
+    const cx=pts[Math.floor(pts.length/2)],rr=Math.hypot(cx[0]-(j?L[0].pts[0][0]:0),cx[1]-(j?L[0].pts[0][1]:0)),sc=cl>=SEP?1e4-rr:cl;if(sc>bcs){bcs=sc;bc={G,d,pts,cl}}}
+   L.push(bc);if(bc.cl<worst)worst=bc.cl}
+  let mx=0;L.forEach(l=>l.pts.forEach(p=>{mx=Math.max(mx,Math.hypot(p[0]-L[9].pts[0][0],p[1]-L[9].pts[0][1]))}));const key=worst>=SEP?1e4-mx:worst;if(key>bs){bs=key;best=L}}
+ if(!best)return null;
+ let mean=0;Hs.forEach(H=>mean+=H.tee.h);mean/=18;const yo=[0],abs=[Hs[0].tee.h];
+ for(let j=1;j<18;j++){const pg=Hs[j-1].green.h+yo[j-1],t=.55*pg+.45*mean;yo.push(t-Hs[j].tee.h)}
+ return{Hs,L:best,yo,score:bs,groups:[]}}
+function k52Surf(H){const th=H.th,c=h=>{const k=col(h);return[k.r,k.g,k.b]};return[c(th.fair),c(th.fair),c(th.rough),c(th.heavy),c(th.sand||'#e8dcb0'),c(th.green),c(th.green),[.18,.43,.58],c(th.heavy)]}
+function k52Build(Lo,j){const H=Lo.Hs[j],P=Lo.L[j],yo=Lo.yo[j],bb=H.bb,st=5,D=88,TC=k52Surf(H),R=mulberry(j*31+H.seed);
+ const x0=bb.x0,z0=bb.z0,nx=Math.ceil((bb.x1-x0)/st),nz=Math.ceil((bb.z1-z0)/st),pos=[],cl=[],ins=[];let vi=new Int32Array((nx+1)*(nz+1)).fill(-1);
+ const lvl=(x,z)=>{let b=null,bv=1e9;for(const w of H.ponds){const r=ell(w,x,z);if(r<bv){bv=r;b=w}}if(b&&bv<1.6&&!b.sea)return b.h-.5;return H.seaY!=null?H.seaY:null};
+ const pr=[];for(let i=0;i<=nx;i++)for(let k=0;k<=nz;k++){const x=x0+i*st,z=z0+k*st,p=probe(H,x,z);pr[i*(nz+1)+k]=p}
+ for(let i=0;i<=nx;i++)for(let k=0;k<=nz;k++){const p=pr[i*(nz+1)+k];if(p.n.d>D)continue;vi[i*(nz+1)+k]=pos.length/3;let y=p.h;if(p.s===WATER){const lv=lvl(x0+i*st,z0+k*st);if(lv!=null)y=Math.max(y,lv)}
+  const f=.93+((i*7+k*13)%5)*.02,c=TC[p.s]||TC[2];pos.push(x0+i*st,y,z0+k*st);cl.push(c[0]*f,c[1]*f,c[2]*f)}
+ for(let i=0;i<nx;i++)for(let k=0;k<nz;k++){const a=vi[i*(nz+1)+k],b=vi[(i+1)*(nz+1)+k],c=vi[i*(nz+1)+k+1],d=vi[(i+1)*(nz+1)+k+1];if(a<0||b<0||c<0||d<0)continue;ins.push(a,c,b,b,c,d)}
+ if(!ins.length)return null;
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));geo.setIndex(ins);geo.computeVertexNormals();
+ const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}));
+ const g=new THREE.Group();g.add(m);
+ try{const T=H.trees||[];if(T.length&&THREE.InstancedMesh){const cg=new THREE.ConeGeometry(1,1,6);cg.translate(0,.5,0);const im=new THREE.InstancedMesh(cg,new THREE.MeshStandardMaterial({roughness:.9,flatShading:true}),T.length),mt=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),cc=new THREE.Color();
+  const PAL={pine:'#2d5a2a',oak:'#3f7d34',maple:'#6b8f2a',palm:'#4f9a3a',cactus:'#4b8b4b',bush:'#3a6e30',cypress:'#2a5a3a'};
+  T.forEach((t,n)=>{ps.set(t.x,t.y,t.z);sc.set(t.r*1.1,t.h,t.r*1.1);mt.compose(ps,q,sc);im.setMatrixAt(n,mt);cc.set(PAL[t.type]||'#2d5a2a');cc.offsetHSL(0,0,(t.v-.5)*.08);im.setColorAt(n,cc)});im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;g.add(im)}}catch(e){}
+ g.rotation.y=P.d;const o=k52Rot(H.tee.x,H.tee.z,P.d);g.position.set(P.G[0]-o[0],yo,P.G[1]-o[1]);return g}
+function k52Place(H){try{if(!K52.on||!H||H.range||H.ci==null||H.hi==null){if(K52.world)K52.world.visible=false;return}
+ const ci=H.ci;let Lo=K52.L[ci];if(Lo===undefined){Lo=K52.L[ci]=k52Layout(ci)}
+ if(!Lo){if(K52.world)K52.world.visible=false;return}
+ if(K52.key!==ci){if(K52.world){scene.remove(K52.world);K52.world.traverse(o=>{if(o.geometry)o.geometry.dispose()})}K52.world=new THREE.Group();scene.add(K52.world);K52.key=ci;K52.todo=[...Array(18).keys()];K52.groups=[];
+  const step=()=>{if(K52.key!==ci)return;const j=K52.todo.shift();if(j==null)return;try{const g=k52Build(Lo,j);if(g){K52.groups[j]=g;K52.world.add(g);g.visible=K52.cur!==j}}catch(e){console.error('k52',e)}setTimeout(step,16)};setTimeout(step,60)}
+ K52.world.visible=true;K52.cur=H.hi;K52.groups.forEach((g,j)=>{if(g)g.visible=j!==H.hi});
+ const j=H.hi,P=Lo.L[j],yo=Lo.yo[j],o=k52Rot(H.tee.x,H.tee.z,P.d),px=P.G[0]-o[0],pz=P.G[1]-o[1],r=k52Rot(-px,-pz,-P.d);
+ K52.world.rotation.y=-P.d;K52.world.position.set(r[0],-yo,r[1])}catch(e){console.error('k52place',e)}}
+const k52B=build3D;build3D=function(){k52B.apply(this,arguments);k52Place(H)};
+(function(){const o=K52;})();
+// Settings toggle
+const k52S=k14Set;k14Set=function(){k52S.apply(this,arguments);try{const hd=M.querySelector('.hdr');if(hd&&!M.querySelector('[data-k52]'))hd.insertAdjacentHTML('afterend',`<div class="card" style="margin:10px 0"><button class="link" data-k52="tog" style="padding:0">Whole course view: ${K52.on?'On':'Off'}</button><div class="sm" style="margin-top:4px">Shows the other holes around you while you play. Turn it off if your device runs slowly.</div></div>`)}catch(e){}};
+M.addEventListener('click',e=>{const t=e.target.closest('[data-k52]');if(!t)return;e.stopPropagation();K52.on=!K52.on;LS.set('fp_k52on',K52.on?1:0);t.textContent='Whole course view: '+(K52.on?'On':'Off');if(K52.world)K52.world.visible=K52.on&&!!K52.world.children.length},true);
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
