@@ -5571,18 +5571,18 @@ M.addEventListener('input',e=>{if(e.target.id==='lkname'){const h=M.querySelecto
 {const k=k22Menu;k22Menu=function(){k.apply(this,arguments);try{const g=M.querySelector('.k59ss');if(g){g.className='k61trk';g.insertAdjacentHTML('beforebegin','<div class="k61hint">Swipe along the track</div>');const t=g.querySelector('.rdy,.nxt');if(t)g.scrollLeft=Math.max(0,t.offsetLeft-g.clientWidth/2+86)}}catch(e){}}}
 
 // p62: bold brush display font, all caps, for headings / tabs / buttons / item names
-(function(){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Knewave&display=swap';document.head.appendChild(l);
+(function(){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&display=swap';document.head.appendChild(l);
 const st=document.createElement('style');st.textContent=`
-:root{--fd:'Knewave','Arial Black','Impact',sans-serif}
-h1,h2,h3,h4,#menu button:not(.swt):not(.back):not(.k61s),#modal button,.lktabs button,.k60tabs button,.k61s b,.k51n,.k51c b,.k59t .k59l,.k59t .k59n,.k59sec,.k59sec2,.k60k,.k59hero h2,.k59sh h2,.k59hero span,.card h3,.cname,.k57t,.k57h{font-family:var(--fd)!important;text-transform:uppercase!important;font-style:normal!important;font-weight:400!important;letter-spacing:.02em!important}
+:root{--fd:'Barlow Condensed','Oswald','Arial Narrow',sans-serif}
+h1,h2,h3,h4,#menu button:not(.swt):not(.back):not(.k61s),#modal button,.lktabs button,.k60tabs button,.k61s b,.k51n,.k51c b,.k59t .k59l,.k59t .k59n,.k59sec,.k59sec2,.k60k,.k59hero h2,.k59sh h2,.k59hero span,.card h3,.cname,.k57t,.k57h{font-family:var(--fd)!important;text-transform:uppercase!important;font-style:normal!important;font-weight:500!important;letter-spacing:.06em!important}
 #menu .hdr h2,.k59hero h2,.k59sh h2{font-size:clamp(34px,6vw,56px)!important;line-height:1!important;text-shadow:0 3px 0 rgba(0,0,0,.35)}
 .k61s b{font-size:16px!important;line-height:1.1!important}.k61s small,.k51c small{font-family:Inter,sans-serif!important}
-.lktabs button,.k60tabs button{font-size:15px!important}
+.lktabs button,.k60tabs button{font-size:16px!important}html body{--fdz:1}
 .k59n,.k61trk .k59n{font-size:30px!important}`;document.head.appendChild(st)})();
 (function(){const st=document.createElement('style');const sel='html body h1,html body h2,html body h3,html body h4,html body #menu h2,html body #menu h3,html body .hdr h2,html body .big,html body .cond,html body .mbox h2,html body .mb .h,html body .cc .n,html body .go,html body .tg,html body .k45gh,html body b.lg,html body .brand b';
-st.textContent=sel+`{font-family:var(--fd)!important;text-transform:uppercase!important;font-style:normal!important;font-weight:400!important;letter-spacing:.03em!important}html body h4,html body h3{line-height:1.05!important}`;document.head.appendChild(st)})();
+st.textContent=sel+`{font-family:var(--fd)!important;text-transform:uppercase!important;font-style:normal!important;font-weight:500!important;letter-spacing:.06em!important}html body h4,html body h3{line-height:1.05!important}`;document.head.appendChild(st)})();
 (function(){const st=document.createElement('style');const L=['.k39c h4','.k39c .tg','.k39 h1','.k39 h2','.k39 h3','.k39 .t','.k39t','.k39gm h3','.k39play','.k39dr h2','#banner .t','#lt','#lt b','#hintro b','.kpi .v','.k45sum b','.k45adv summary'];
-st.textContent=L.map(s=>'html body '+s).join(',')+`{font-family:var(--fd)!important;text-transform:uppercase!important;font-style:normal!important;font-weight:400!important;letter-spacing:.03em!important}`;document.head.appendChild(st)})();
+st.textContent=L.map(s=>'html body '+s).join(',')+`{font-family:var(--fd)!important;text-transform:uppercase!important;font-style:normal!important;font-weight:500!important;letter-spacing:.06em!important}`;document.head.appendChild(st)})();
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
