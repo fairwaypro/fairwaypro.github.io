@@ -4603,6 +4603,172 @@ async function k47Do(a){
 const k47PF=k46Prof;k46Prof=function(){k47PF.apply(this,arguments);K47.msg="";K47.busy=0;try{const m=document.getElementById('menu')||M;const c=m.querySelector('.card');if(c&&!document.getElementById('k47')){c.insertAdjacentHTML('afterend',k47Html());k47Load().catch(()=>{})}}catch(e){}};
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-k47]');if(!t)return;e.stopPropagation();e.preventDefault();k47Do(t.dataset.k47)},true);
 
+// p48: small details. World life, props, shot feel, golfer reactions, sound, HUD touches, milestones, profile extras.
+const K48={s:LS.get('fp_k48',null)||{},life:[],last:performance.now(),T:0,idle:0,react:null,cf:null,run:{pob:0,bir:0},q:[],cd:{cr:6,cw:30,q:0},photo:0,greeted:0,st:null,hap:LS.get('fp_k48hap',true)};
+const k48Save=()=>{try{LS.set('fp_k48',K48.s)}catch(e){}};
+const k48Cnt=(k,n=1)=>{K48.s[k]=(K48.s[k]||0)+n;k48Save();return K48.s[k]};
+const k48Buzz=p=>{try{if(K48.hap&&navigator.vibrate)navigator.vibrate(p)}catch(e){}};
+const k48Day=()=>['sunny','morning','noon','afternoon','dew','windy'].includes(WXK);
+const k48Dusk=()=>['sunset','twilight','golden'].includes(WXK);
+const k48Pick=a=>a[Math.floor(Math.random()*a.length)];
+const k48Wrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a};
+// ---- CSS ----
+(function(){const st=document.createElement('style');st.textContent=`#load .k48f{position:absolute;left:0;right:0;bottom:11%;text-align:center;padding:0 28px;font:italic 500 16px Georgia,'Playfair Display',serif;color:rgba(243,236,216,.82);letter-spacing:.01em}
+body.k48p #hud,body.k48p #meterwrap,body.k48p #mini,body.k48p #tips,body.k48p #stats,body.k48p #banner,body.k48p #top,body.k48p #rbtns,body.k48p #spinw,body.k48p #clubp,body.k48p #sugrow{opacity:0!important;pointer-events:none!important;transition:opacity .25s}
+#k48cf{position:fixed;inset:0;pointer-events:none;z-index:99999}
+.k48rk{margin-top:12px}.k48rk .bar{height:8px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:8px}.k48rk .bar i{display:block;height:100%;background:linear-gradient(90deg,#c9a23a,#f7d574)}`;document.head.appendChild(st);
+ try{const l=document.querySelector('link[rel~=icon]')||document.createElement('link');l.rel='icon';l.href="data:image/svg+xml,"+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='#1f4d2e'/><circle cx='32' cy='36' r='14' fill='#fff'/><circle cx='27' cy='32' r='1.6' fill='#d4d4d4'/><circle cx='34' cy='30' r='1.6' fill='#d4d4d4'/><circle cx='36' cy='37' r='1.6' fill='#d4d4d4'/><circle cx='28' cy='40' r='1.6' fill='#d4d4d4'/><path d='M32 6v20' stroke='#f7d574' stroke-width='3'/><path d='M32 6l12 5-12 5z' fill='#e0574a'/></svg>");document.head.appendChild(l)}catch(e){}})();
+// ---- world: props, creatures, weather bits ----
+const k48M=(g,c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o||{}));
+function k48Add(par,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;par.add(m);return m}
+function k48Path(R,lat0,lat1){const P=H.path;if(!P||P.length<14)return null;const i=6+Math.floor(R()*(P.length-12)),a=P[i],b=P[i+1]||P[i],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1,lat=(lat0+R()*(lat1-lat0))*(R()<.5?-1:1);return{x:a.x-dz/L*lat,z:a.z+dx/L*lat}}
+const k48B3=build3D;build3D=function(){K48.life=[];k48B3.apply(this,arguments);try{k48World()}catch(e){}};
+function k48World(){
+ if(!H||H.range||!holeG)return;const R=mulberry((H.seed|0)+481);
+ // tee-box props: water cooler, ball washer, trash bin
+ const tl=Math.hypot(H.tee.dx,H.tee.dz)||1,ux=H.tee.dx/tl,uz=H.tee.dz/tl,px=-uz,pz=ux;
+ const at=(a,b)=>{const x=H.tee.x+px*(5+a)-ux*(2+b),z=H.tee.z+pz*(5+a)-uz*(2+b);return[x,probe(H,x,z).h,z]};
+ try{const g=new THREE.Group(),[x,y,z]=at(0,0);g.position.set(x,y,z);k48Add(g,new THREE.CylinderGeometry(.2,.2,.55,14),k48M(0xe8e8e0),0,.45,0);k48Add(g,new THREE.CylinderGeometry(.21,.21,.08,14),k48M(0xe07a2e),0,.76,0);k48Add(g,new THREE.BoxGeometry(.08,.05,.08),k48M(0x888888),.2,.4,0);k48Add(g,new THREE.BoxGeometry(.3,.18,.3),k48M(0x777777),0,.09,0);holeG.add(g)}catch(e){}
+ try{const g=new THREE.Group(),[x,y,z]=at(1.5,0);g.position.set(x,y,z);k48Add(g,new THREE.CylinderGeometry(.05,.06,1.05,8),k48M(0x2d5a34),0,.52,0);k48Add(g,new THREE.CylinderGeometry(.15,.15,.34,12),k48M(0x2d5a34),0,1.1,0);k48Add(g,new THREE.SphereGeometry(.16,12,8),k48M(0xf2f2ee),0,1.3,0).scale.y=.5;holeG.add(g)}catch(e){}
+ try{const g=new THREE.Group(),[x,y,z]=at(2.8,.5);g.position.set(x,y,z);k48Add(g,new THREE.CylinderGeometry(.22,.18,.62,12),k48M(0x1f3d2a),0,.31,0);k48Add(g,new THREE.TorusGeometry(.22,.025,6,16).rotateX(Math.PI/2),k48M(0x111111),0,.62,0);holeG.add(g)}catch(e){}
+ // lost balls sitting in the rough
+ try{const bm=k48M(0xffffff,{roughness:.4});for(let i=0;i<4;i++){const p=k48Path(R,20,34);if(!p)break;const q=probe(H,p.x,p.z);if(q.s!==ROUGH&&q.s!==HEAVY)continue;if(p.x<H.bb.x0+4||p.x>H.bb.x1-4||p.z<H.bb.z0+4||p.z>H.bb.z1-4)continue;k48Add(holeG,new THREE.SphereGeometry(.021,8,6),bm,p.x,q.h+.03,p.z)}}catch(e){}
+ // butterflies by day
+ if(k48Day()){try{const cols=[0xffd23f,0xf4f4f0,0xff8a3d,0x7bb8ff];for(let i=0;i<5;i++){const p=k48Path(R,10,26);if(!p)break;const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:cols[i%4],side:THREE.DoubleSide}),w1=new THREE.Mesh(new THREE.PlaneGeometry(.1,.07).translate(.05,0,0),m),w2=new THREE.Mesh(new THREE.PlaneGeometry(.1,.07).translate(-.05,0,0),m);g.add(w1);g.add(w2);holeG.add(g);K48.life.push({k:'bf',g,w1,w2,cx:p.x,cz:p.z,r:2.5+R()*3,ph:R()*9,sp:.55+R()*.4,hh:.6+R()*1.1})}}catch(e){}}
+ // dragonflies over water
+ if(k48Day()){try{let wx=null;for(let t=0;t<90&&!wx;t++){const x=H.bb.x0+R()*(H.bb.x1-H.bb.x0),z=H.bb.z0+R()*(H.bb.z1-H.bb.z0);if(probe(H,x,z).s===WATER)wx={x,z}}
+  if(wx)for(let i=0;i<2;i++){const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:i?0x2bb5a6:0x3a74d8,side:THREE.DoubleSide}),wm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55,side:THREE.DoubleSide});k48Add(g,new THREE.BoxGeometry(.012,.012,.2),m,0,0,0);const a=new THREE.Mesh(new THREE.PlaneGeometry(.12,.04).translate(.06,0,0),wm),b=new THREE.Mesh(new THREE.PlaneGeometry(.12,.04).translate(-.06,0,0),wm);a.position.z=.04;b.position.z=.04;g.add(a);g.add(b);holeG.add(g);K48.life.push({k:'df',g,a,b,cx:wx.x,cz:wx.z,r:1.5+R()*2.2,ph:R()*9,sp:1.4+R(),hh:.5+R()*.5})}}catch(e){}}
+ // fireflies at dusk
+ if(k48Dusk()){try{const m=new THREE.MeshBasicMaterial({color:0xd8ff6a,transparent:true,opacity:.9});for(let i=0;i<16;i++){const p=k48Path(R,6,22);if(!p)break;const g=new THREE.Mesh(new THREE.SphereGeometry(.028,6,4),m.clone());holeG.add(g);K48.life.push({k:'ff',g,cx:p.x,cz:p.z,r:1+R()*2,ph:R()*9,sp:.5+R()*.6,hh:.5+R()*1.8})}}catch(e){}}
+ // dew sparkle on the tee and first fairway in the morning
+ if(WXK==='morning'||WXK==='dew'){try{const m=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9});for(let i=0;i<16;i++){const x=H.tee.x+ux*(4+R()*50)+px*(R()*16-8),z=H.tee.z+uz*(4+R()*50)+pz*(R()*16-8),g=new THREE.Mesh(new THREE.SphereGeometry(.02,5,4),m.clone());g.position.set(x,probe(H,x,z).h+.04,z);holeG.add(g);K48.life.push({k:'dw',g,ph:R()*9,sp:1+R()*2})}}catch(e){}}
+ // drifting leaves when it blows
+ if(WXK!=='rain'){try{const cols=[0xb5651d,0xd9a441,0x8a6b2f,0x9a4a1a];for(let i=0;i<16;i++){const g=new THREE.Mesh(new THREE.PlaneGeometry(.08,.05),new THREE.MeshBasicMaterial({color:cols[i%4],side:THREE.DoubleSide}));g.position.set(H.bb.x0+R()*(H.bb.x1-H.bb.x0),.6+R()*2.5,H.bb.z0+R()*(H.bb.z1-H.bb.z0));g.visible=false;holeG.add(g);K48.life.push({k:'lf',g,ph:R()*9})}}catch(e){}}
+ // a plane with a contrail high overhead on clear days
+ if(WXK==='sunny'||WXK==='noon'||WXK==='afternoon'){try{const g=new THREE.Group();k48Add(g,new THREE.BoxGeometry(5,.5,.5),new THREE.MeshBasicMaterial({color:0xf0f0f0}),0,0,0);k48Add(g,new THREE.BoxGeometry(.5,.3,5),new THREE.MeshBasicMaterial({color:0xf0f0f0}),0,0,0);const tr=new THREE.Mesh(new THREE.BoxGeometry(320,.5,.5),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35}));tr.position.x=-165;g.add(tr);g.position.set(H.tee.x-1200,H.tee.h+900,H.tee.z+(R()*800-400));holeG.add(g);K48.life.push({k:'pl',g,x0:g.position.x})}catch(e){}}
+}
+function k48Tick(dt){
+ K48.T+=dt;const T=K48.T;K48.idle+=dt;
+ if(H&&!H.range)for(const e of K48.life){const g=e.g;
+  if(e.k==='bf'||e.k==='df'||e.k==='ff'){e.ph+=dt*e.sp;const x=e.cx+Math.cos(e.ph*.7)*e.r+Math.sin(e.ph*1.9)*e.r*.3,z=e.cz+Math.sin(e.ph*.5)*e.r,y=probe(H,x,z).h+e.hh+Math.sin(e.ph*2.3)*.35;
+   const dx=x-g.position.x,dz=z-g.position.z;g.position.set(x,y,z);if(e.k!=='ff'&&(dx||dz))g.rotation.y=Math.atan2(dx,dz);
+   if(e.k==='bf'){const f=Math.sin(T*16+e.ph)*.9;e.w1.rotation.z=f;e.w2.rotation.z=-f}
+   else if(e.k==='df'){const f=Math.sin(T*40+e.ph)*.25;e.a.rotation.z=f;e.b.rotation.z=-f}
+   else if(g.material)g.material.opacity=.15+.85*Math.max(0,Math.sin(T*2.4+e.ph*3))}
+  else if(e.k==='dw'){g.material.opacity=Math.max(0,Math.sin(T*e.sp+e.ph))*.9;g.scale.setScalar(.6+.8*Math.max(0,Math.sin(T*e.sp+e.ph)))}
+  else if(e.k==='lf'){const on=S.wind&&S.wind.mph>=8;g.visible=on;if(on){const m=S.wind.mph*.12;g.position.x+=S.wind.x*dt*.8+Math.sin(T*2+e.ph)*dt*.5;g.position.z+=S.wind.z*dt*.8+Math.cos(T*1.7+e.ph)*dt*.5;g.position.y+=Math.sin(T*2.6+e.ph)*dt*.4*m;if(g.position.y<.3)g.position.y=.3;g.rotation.x+=dt*3;g.rotation.y+=dt*2.2;
+    if(g.position.x<H.bb.x0)g.position.x=H.bb.x1;else if(g.position.x>H.bb.x1)g.position.x=H.bb.x0;if(g.position.z<H.bb.z0)g.position.z=H.bb.z1;else if(g.position.z>H.bb.z1)g.position.z=H.bb.z0}}
+  else if(e.k==='pl'){g.position.x+=dt*22;if(g.position.x>e.x0+2400)g.position.x=e.x0}}
+ // ambient sound: crickets at dusk, a crow by day
+ if(AC&&!S.mute&&H&&S.phase!=='menu'){
+  K48.cd.cr-=dt;if(K48.cd.cr<=0){K48.cd.cr=2+Math.random()*4;if(k48Dusk()&&!H.range){const f=4200+Math.random()*300;for(let i=0;i<3;i++)tone(f,.035,.016,i*.06)}}
+  K48.cd.cw-=dt;if(K48.cd.cw<=0){K48.cd.cw=28+Math.random()*40;if(k48Day()&&!H.range&&WXK!=='windy'){nz(.2,950,3,.05,'bandpass');nz(.2,880,3,.045,'bandpass',.28)}}}
+ // confetti
+ if(K48.cf)k48ConfTick(dt)}
+// golfer: reactions, look at the flag when idle, follow the ball in flight
+function k48React(k,d){if(!GR)return;K48.react={k,t:0,d:d||1.8,tx:GR.torso.rotation.x}}
+const k48AG=animGolfer;animGolfer=function(dt){k48AG.apply(this,arguments);try{k48Pose(dt)}catch(e){}};
+function k48Pose(dt){
+ if(!GR||!golfer.visible)return;const r=K48.react;
+ if(r){r.t+=dt;const u=r.t/r.d;if(u>=1){GR.torso.rotation.x=r.tx;K48.react=null}else{const s=Math.sqrt(Math.sin(u*Math.PI));
+  if(r.k==='pump'){GR.head.rotation.x=-.55*s;GR.torso.rotation.x=r.tx-.5*s;GR.hips.rotation.y+=Math.sin(K48.T*16)*.12*(1-u)}
+  else{GR.head.rotation.x=.95*s;GR.torso.rotation.x=r.tx+.3*s;GR.head.rotation.y=Math.sin(K48.T*7)*.35*s*(1-u)}}return}
+ if(S.phase==='flight'&&ball){const dx=ball.position.x-golfer.position.x,dz=ball.position.z-golfer.position.z,a=Math.max(-1.1,Math.min(1.1,k48Wrap(Math.atan2(dx,dz)-golfer.rotation.y)));GR.head.rotation.y+=(a-GR.head.rotation.y)*Math.min(1,dt*6);GR.head.rotation.x=Math.min(GR.head.rotation.x,-.05)}
+ else if(S.phase==='ready'&&K48.idle>7&&H&&H.pin){const u=Math.min(1,(K48.idle-7)/1.2),dx=H.pin.x-golfer.position.x,dz=H.pin.z-golfer.position.z,a=Math.max(-.9,Math.min(.9,k48Wrap(Math.atan2(dx,dz)-golfer.rotation.y)));GR.head.rotation.y+=(a-GR.head.rotation.y)*.8*u;GR.hips.position.x+=Math.sin(K48.T*2.2)*.012*u}}
+for(const ev of['pointerdown','pointermove','keydown','wheel','touchstart'])addEventListener(ev,()=>{K48.idle=0},{passive:true});
+// sound details
+function k48Sfx(k){if(!au())return;
+ if(k==='bir'){tone(523,.14,.1,0,'triangle');tone(659,.14,.1,.11,'triangle');tone(784,.3,.11,.22,'triangle')}
+ else if(k==='eag'){[523,659,784,1047].forEach((f,i)=>tone(f,.2,.11,i*.1,'triangle'));tone(1047,.6,.07,.42,'sine');tone(1319,.6,.06,.42,'sine')}
+ else if(k==='ace'){[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,.22,.11,i*.09,'triangle'));tone(1568,.9,.08,.56,'sine');tone(2093,.9,.05,.6,'sine');nz(.5,6000,1,.08,'highpass',.5)}
+ else if(k==='dbl'){tone(233,.26,.09,0,'triangle');tone(220,.26,.09,.24,'triangle');tone(196,.55,.09,.48,'triangle')}
+ else if(k==='ms'){tone(880,.1,.08,0,'sine');tone(1175,.1,.08,.1,'sine');tone(1568,.28,.09,.2,'sine')}}
+// strike: turf, sand, tee grass, haptics
+const k48Hit=sfx.hit;sfx.hit=function(p,s){k48Hit.apply(this,arguments);try{k48Strike(s)}catch(e){}};
+function k48Strike(s){const b=ball.position;K48.idle=0;
+ if(S.club===13){k48Buzz(8);return}
+ k48Buzz(S.club<=1?26:18);
+ if(s===SAND){burst(b.x,b.y+.06,b.z,46,'#d9c58c',3.4,4.8);burst(b.x,b.y+.04,b.z,18,'#bda76c',1.8,3.2);k48Cnt('sand')}
+ else if(s===TEE)burst(b.x,b.y+.03,b.z,10,'#5fae45',2.2,3.2);
+ else if(s===FAIR||s===FRINGE){burst(b.x,b.y+.03,b.z,10,'#4f7d2c',2.4,3.4);burst(b.x,b.y+.03,b.z,6,'#6b4a2b',1.8,2.6)}
+ else if(s===ROUGH||s===HEAVY){burst(b.x,b.y+.04,b.z,22,'#3f6a2a',2.8,3.6);burst(b.x,b.y+.04,b.z,8,'#7a8a3a',2,3)}}
+// record where a shot started (for putt length and chip-ins)
+const k48Sh=shoot;shoot=function(){try{K48.st={x:ball.position.x,z:ball.position.z,putt:S.club===13}}catch(e){}return k48Sh.apply(this,arguments)};
+// landing: dust, sand, and a line from the caddie
+const k48Land=land;land=function(pr){const sh=S.shot,first=sh&&!sh.bounced&&!sh.putt&&S.club!==13,b=ball.position,x=b.x,z=b.z;k48Land.apply(this,arguments);
+ try{if(!first||!H||H.range)return;const s=pr.s,h=probe(H,x,z).h;
+  if(s===SAND)burst(x,h+.05,z,24,'#d9c58c',2.6,3.4);else if(s===FAIR||s===FRINGE||s===TEE)burst(x,h+.04,z,6,'#c9bb85',1.4,1.6);else if(s===ROUGH||s===HEAVY)burst(x,h+.05,z,10,'#4c7a35',1.6,2.2);
+  const d=Math.hypot(x-H.pin.x,z-H.pin.z)*1.0936,now=performance.now();if(now-K48.cd.q<3500)return;let t=null;
+  if(s===GREEN&&d<=3)t=k48Pick(['Stuffed it!','Right at the flag!','That is a gimme look']);
+  else if(s===GREEN&&d<=12&&Math.random()<.6)t=k48Pick(['Nicely done','Good birdie look']);
+  else if(s===SAND&&Math.random()<.6)t=k48Pick(['Sand. Classic.','Into the beach']);
+  else if(s===FAIR&&S.club===0&&Math.random()<.5)t=k48Pick(['Right down the middle','Found the short grass']);
+  else if((s===ROUGH||s===HEAVY)&&S.club===0&&Math.random()<.5)t=k48Pick(['In the thick stuff','That one found the rough']);
+  if(t){K48.cd.q=now;toast(t,1600)}}catch(e){}};
+// penalties: reaction, haptics, counters
+const k48Pen=penalty;penalty=function(kind){k48Pen.apply(this,arguments);try{if(kind==='water')k48Cnt('water');else k48Cnt('oob');k48React('hang',1.8);k48Buzz([40,40,40]);k48Chk('water')}catch(e){}};
+// scoring moments
+const k48CH=commitHole;commitHole=function(p,s){k48CH.apply(this,arguments);try{k48Score(p,s)}catch(e){}};
+function k48Score(p,s){if(!p||p.ai||!H||H.range||S.mode==='range')return;const d=s-H.par;
+ k48Cnt('holes');k48Chk('holes');let kind=null;
+ if(s===1){kind='ace';k48Cnt('ace');k48Chk('ace')}else if(d<=-2){kind='eag';k48Cnt('eag');k48Chk('eag')}else if(d===-1){kind='bir';k48Cnt('bir');k48Chk('bir')}else if(d===0)k48Cnt('par');else if(d>=2)kind='dbl';
+ const run=K48.run;let msg=null;
+ if(d<=-1){run.bir++;if(run.bir===2)msg='Back-to-back birdies';else if(run.bir>=3)msg='Birdie run: '+run.bir+' in a row. On fire!'}else run.bir=0;
+ if(d<=0){run.pob++;if(!msg&&[3,5,7,10,14].includes(run.pob))msg='Par-or-better streak: '+run.pob+' holes'}else run.pob=0;
+ if(kind){k48Sfx(kind);if(kind==='ace'){k48Conf('ace');k48React('pump',2.4);k48Buzz([60,40,60,40,120])}else if(kind==='eag'){k48Conf('eag');k48React('pump',2.2);k48Buzz([50,40,80])}else if(kind==='bir'){k48Conf('bir');k48React('pump',1.8);k48Buzz([40,30,40])}else{k48React('hang',2);k48Buzz(90)}}
+ if(msg)setTimeout(()=>{try{toast(msg,2400)}catch(e){}},kind==='ace'||kind==='eag'?3000:1800)}
+// long putts, chip-ins
+const k48Hd=holed;holed=function(){const pin=H&&H.pin,st=K48.st;k48Hd.apply(this,arguments);
+ try{if(!H||H.range||!st||!pin)return;const d=Math.hypot(st.x-pin.x,st.z-pin.z),ft=d*3.28084,p=S.players[S.pi];if(!p||p.ai||p.strokes===1&&!st.putt)return;let t=null;
+  if(st.putt){if(ft>(K48.s.lp||0)){K48.s.lp=Math.round(ft);k48Save()}if(ft>=30)t=Math.round(ft)+' ft! What a putt';else if(ft>=15&&Math.random()<.5)t=Math.round(ft)+' footer. Great read'}
+  else{k48Cnt('chip');t=k48Pick(['Chip-in!','Holed it from off the green!'])}
+  if(t)setTimeout(()=>{try{toast(t,2200)}catch(e){}},p.strokes<=H.par-1?3200:1100)}catch(e){}};
+// confetti
+function k48Conf(kind){try{if(K48.cf&&K48.cf.cv.parentNode)K48.cf.cv.remove();const cv=document.createElement('canvas');cv.id='k48cf';cv.width=innerWidth;cv.height=innerHeight;document.body.appendChild(cv);
+ const n=kind==='ace'?280:kind==='eag'?170:80,cols=kind==='bir'?['#f7d574','#7ed39a','#ffffff','#9ec6ee']:['#f7d574','#e0574a','#7ed39a','#9ec6ee','#ffffff','#c28ee8'],ps=[];
+ for(let i=0;i<n;i++){const fromSide=kind!=='bir'&&i%3===0,sx=fromSide?(i%2?0:cv.width):Math.random()*cv.width,sy=fromSide?cv.height:-20-Math.random()*cv.height*.3;
+  ps.push({x:sx,y:sy,vx:fromSide?(sx?-1:1)*(120+Math.random()*340):(Math.random()-.5)*140,vy:fromSide?-(500+Math.random()*500):60+Math.random()*160,w:5+Math.random()*6,h:3+Math.random()*4,r:Math.random()*6,vr:(Math.random()-.5)*14,c:cols[i%cols.length]})}
+ K48.cf={cv,g:cv.getContext('2d'),ps,t:0,dur:kind==='ace'?5:kind==='eag'?3.8:2.8}}catch(e){}}
+function k48ConfTick(dt){const c=K48.cf;c.t+=dt;const g=c.g;g.clearRect(0,0,c.cv.width,c.cv.height);const fade=Math.max(0,Math.min(1,(c.dur-c.t)/.8));
+ for(const p of c.ps){p.vy+=420*dt;p.vx*=1-.6*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;g.save();g.globalAlpha=fade;g.translate(p.x,p.y);g.rotate(p.r);g.scale(1,Math.cos(p.r*1.7));g.fillStyle=p.c;g.fillRect(-p.w/2,-p.h/2,p.w,p.h);g.restore()}
+ if(c.t>=c.dur){c.cv.remove();K48.cf=null}}
+// milestones
+const K48MS=[['bir',1,'First birdie. Nicely done'],['bir',10,'10 birdies'],['bir',50,'50 birdies'],['bir',100,'100 birdies'],['eag',1,'Your first eagle'],['ace',1,'Your first hole in one. Legend.'],['ace',3,'Three aces. Buy a round for the clubhouse'],['holes',100,'100 holes played'],['holes',500,'500 holes played'],['holes',1000,'1,000 holes played'],['rounds',5,'5 rounds in the book'],['rounds',10,'10 rounds played'],['rounds',25,'25 rounds played'],['rounds',50,'50 rounds. A true regular'],['water',25,'25 balls to the water. A collector'],['sand',50,'50 bunker shots. Beach day regular']];
+function k48Chk(key){const v=K48.s[key]||0;for(const m of K48MS)if(m[0]===key&&m[1]===v)K48.q.push(m[2]);if(K48.q.length&&!K48.qb)k48Drain(3400)}
+function k48Drain(first){K48.qb=1;setTimeout(()=>{const t=K48.q.shift();if(!t){K48.qb=0;return}try{k48Sfx('ms');toast('Milestone: '+t,2600)}catch(e){}k48Drain(3000)},first)}
+const k48ER=endRound;endRound=function(t){k48ER.apply(this,arguments);try{if(S.mode!=='range'&&S.holes&&S.holes.length>=9){k48Cnt('rounds');k48Chk('rounds')}K48.run.bir=0;K48.run.pob=0}catch(e){}};
+// tab title shows the round, loading screen shows a fact
+const k48UH=updHUD;updHUD=function(){k48UH.apply(this,arguments);try{if(H&&!H.range&&S.players&&S.players.length&&S.phase!=='menu'){const p=cur();document.title='Fairway Pro · Hole '+(S.holes[S.k]+1)+' · '+fmtPar(toPar(p,S.k))}else if(H&&H.range)document.title='Fairway Pro · Range'}catch(e){}};
+const K48F=['A hole on a golf course is 4.25 inches wide.','A golf ball is allowed at most 1.62 ounces and at least 1.68 inches across.','You may carry up to 14 clubs in your bag.','A mulligan is a free redo shot. The Rules of Golf do not allow it.','The first Open Championship was played in 1860 at Prestwick.','Alan Shepard hit golf balls on the moon in 1971.','Auld Links settled on 18 holes in 1764.','The 19th hole is golf slang for the clubhouse bar.','A hole in one is common compared with an albatross, which is three under par on a hole.','Stimp 11 means a ball rolls about 11 feet on a flat green after leaving the ramp.','Fix your pitch marks: lift the soil toward the middle, never pry from under the ball.','Rake the bunker after you play out of it.','Higher shots get pushed around more by the wind.','Amen Corner at Magnolia Hills National is holes 11 to 13.','Tiger Woods won the 1997 Masters at age 21.','Golf balls have somewhere between 300 and 500 dimples.'];
+const k48SH=startHole;startHole=function(){try{const l=$('#load');if(l){let e=l.querySelector('.k48f');if(!e){e=document.createElement('div');e.className='k48f';l.appendChild(e)}e.textContent='Did you know? '+k48Pick(K48F)}}catch(e){}return k48SH.apply(this,arguments)};
+// wind note when the hole begins
+const k48EF=endFly;endFly=function(){const was=S.phase==='flyover';k48EF.apply(this,arguments);try{if(!was||!H||H.range||!S.wind)return;setTimeout(()=>{try{const w=S.wind,mph=Math.round(w.mph);let t;if(mph<3)t='Calm. No wind to speak of';else{const dx=H.pin.x-H.tee.x,dz=H.pin.z-H.tee.z,L=Math.hypot(dx,dz)||1,wl=Math.hypot(w.x,w.z)||1,c=(w.x*dx+w.z*dz)/(wl*L);t=mph+' mph, '+(c>.82?'helping you (tailwind)':c<-.82?'into you (headwind)':Math.abs(c)<.42?'a crosswind':c>0?'quartering behind you':'quartering into you')}
+ if(['rain','fog','mist'].includes(WXK))t+=' · '+(WXK==='rain'?'wet, so the ball runs less':'low visibility');toast(t,2600)}catch(e){}},900)}catch(e){}};
+// greeting once per visit
+const k48Home=home;home=function(){k48Home.apply(this,arguments);try{document.title='Fairway Pro';if(K48.greeted)return;K48.greeted=1;const n=new Date(),h=n.getHours(),m=n.getMonth(),d=n.getDate(),nm=(prof().name||'').trim(),who=nm?', '+nm:'',away=K48.s.last?Math.floor((Date.now()-K48.s.last)/864e5):0;
+ let g=h<5?'Burning the midnight oil':h<12?'Good morning':h<17?'Good afternoon':'Good evening';if(m===11&&d>=20&&d<=26)g='Happy holidays';else if(m===0&&d===1)g='Happy New Year';else if(m===6&&d===4)g='Happy Fourth';else if(m===9&&d===31)g='Happy Halloween';
+ K48.s.last=Date.now();k48Save();setTimeout(()=>{try{toast(away>=3?`Welcome back${who}. ${away} days since your last visit`:g+who,2800)}catch(e){}},1600)}catch(e){}};
+// photo mode and the controls shortcut
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||'')||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==='H'&&e.shiftKey){K48.photo=K48.photo?0:1;document.body.classList.toggle('k48p',!!K48.photo);toast(K48.photo?'Photo mode on. Shift+H to bring the screen back':'Photo mode off',1800)}
+ else if(e.key==='?'&&typeof pkKeysModal==='function'&&$('#modal').hidden&&S.phase!=='menu')pkKeysModal()});
+// profile: rank, fun facts, share
+const K48R=[[0,'Caddie in training'],[25,'Club member'],[100,'Low handicapper'],[300,'Scratch player'],[800,'Tour card holder'],[2000,'Hall of famer']];
+function k48ProfX(){const m=document.getElementById('menu')||M,a=m.querySelector('#k47')||m.querySelector('.card');if(!a||m.querySelector('#k48p'))return;
+ const st=LS.get('fp_stats',{}),holes=st.holes||0;let i=0;for(let j=0;j<K48R.length;j++)if(holes>=K48R[j][0])i=j;const cur=K48R[i],nx=K48R[i+1],pct=nx?Math.min(100,Math.round((holes-cur[0])/(nx[0]-cur[0])*100)):100;
+ const s=K48.s,kp=(v,l)=>typeof k46Kpi==='function'?k46Kpi(v,l):`<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+ a.insertAdjacentHTML('afterend',`<div class="card k48rk" id="k48p"><div class="sm" style="opacity:.7;letter-spacing:.08em">RANK</div><div class="big" style="font-size:20px">${esc(cur[1])}</div><div class="sm" style="margin-top:4px">${nx?`${holes.toLocaleString('en-US')} of ${nx[0].toLocaleString('en-US')} holes to ${esc(nx[1])}`:'Top rank reached'}</div><div class="bar"><i style="width:${pct}%"></i></div>
+ <div class="sm" style="opacity:.7;letter-spacing:.08em;margin-top:14px">FUN FACTS</div><div class="kpis" style="margin-top:8px">${kp(s.bir||0,'Birdies')}${kp(s.eag||0,'Eagles')}${kp(s.ace||0,'Aces')}${kp(s.water||0,'Balls in the water')}${kp(s.sand||0,'Bunker shots')}${kp(s.chip||0,'Chip-ins')}${kp(s.lp?s.lp+' ft':'–','Longest holed putt')}${kp(s.rounds||0,'Rounds finished')}</div>
+ <div class="mact" style="margin-top:12px"><button data-k48="share">Copy my stats</button><button data-k48="hap">Haptics: ${K48.hap?'On':'Off'}</button></div><div class="sm" style="opacity:.6;margin-top:6px">Fun facts count from this update on.</div></div>`)}
+const k48PF=k46Prof;k46Prof=function(){k48PF.apply(this,arguments);try{k48ProfX()}catch(e){}};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-k48]');if(!t)return;e.stopPropagation();e.preventDefault();
+ if(t.dataset.k48==='hap'){K48.hap=!K48.hap;LS.set('fp_k48hap',K48.hap);t.textContent='Haptics: '+(K48.hap?'On':'Off');if(K48.hap)k48Buzz(30)}
+ else if(t.dataset.k48==='share'){const st=LS.get('fp_stats',{}),s=K48.s,nm=(prof().name||'Golfer').trim()||'Golfer',txt=`${nm} on Fairway Pro: ${(st.holes||0).toLocaleString('en-US')} holes played, ${s.bir||0} birdies, ${s.eag||0} eagles, ${s.ace||0} aces. Play at https://fairwaypro.github.io`;
+  const ok=()=>toast('Copied. Paste it anywhere',1800),no=()=>toast('Copy was blocked here. Open fairwaypro.github.io and try again',2600);
+  try{navigator.clipboard.writeText(txt).then(ok,no)}catch(er){no()}}},true);
+function k48Loop(n){requestAnimationFrame(k48Loop);const dt=Math.min(.05,(n-K48.last)/1000);K48.last=n;try{k48Tick(dt)}catch(e){}}
+requestAnimationFrame(k48Loop);
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
