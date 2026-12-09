@@ -5419,6 +5419,22 @@ const k57CC=courseCards;courseCards=function(sel){const h=k57CC(sel);let out=h;
 .k57d i.w,.k57lg i.w,.k57h i.w{width:8px;height:8px;border-radius:50%;background:#4aa3d8;display:inline-block}.k57d i.b,.k57lg i.b,.k57h i.b{width:8px;height:8px;border-radius:50%;background:#e8d6a4;display:inline-block}.k57d i.e,.k57lg i.e,.k57h i.e{width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:8px solid #c98b4a;display:inline-block}
 @media(max-width:640px){.k57ti h2{font-size:26px}.k57hero{height:160px}}`;document.head.appendChild(st)})();
 
+// p58: Item shop rotates weekly (new on Monday). Clubs, balls, gloves and shoes are permanent stock.
+const K58P=new Set(['club','ball','glove','shoe']);
+k51Key=function(){const d=new Date(),m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7));return m.getFullYear()*10000+(m.getMonth()+1)*100+m.getDate()};
+k51Left=function(){const n=new Date(),nx=new Date(n.getFullYear(),n.getMonth(),n.getDate()+(8-(n.getDay()||7))).getTime(),e=Math.max(0,nx-n.getTime()),dd=Math.floor(e/864e5),h=Math.floor(e%864e5/36e5),m=Math.floor(e%36e5/6e4),s=Math.floor(e%6e4/1e3),p=v=>String(v).padStart(2,'0');return(dd?dd+'d ':'')+p(h)+':'+p(m)+':'+p(s)};
+k51Rot=function(){const R=mulberry(k51Key()*31+7),pool=K51I.filter(i=>!K58P.has(i.cat));for(let i=pool.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+ const feat=[],used=new Set(),take=(f,arr,n)=>{for(const it of pool){if(arr.length>=n)break;if(!used.has(it.id)&&f(it)){arr.push(it);used.add(it.id)}}};
+ take(it=>it.r===3&&it.cat==='outfit',feat,1);take(it=>it.r===3,feat,1);take(it=>it.r===2&&it.cat==='outfit',feat,3);take(it=>it.r===2,feat,3);const day=[];take(it=>it.r<=1,day,9);
+ const bn=[];for(const o of pool.filter(i=>i.cat==='outfit'&&!used.has(i.id))){if(bn.length>=2)break;const h=pool.find(i=>i.cat==='hat'&&!used.has(i.id)&&Math.abs(i.r-o.r)<=1),s=pool.find(i=>i.cat==='shades'&&!used.has(i.id)&&Math.abs(i.r-o.r)<=2),w=pool.find(i=>i.cat==='wrist'&&!used.has(i.id)&&Math.abs(i.r-o.r)<=2);const items=[o,h,s,w].filter(Boolean);items.forEach(x=>used.add(x.id));const sum=items.reduce((a,b)=>a+b.p,0);bn.push({id:'bn'+bn.length,n:o.n+' Set',items,p:Math.round(sum*.75),sum,r:Math.max(...items.map(x=>x.r))})}
+ return{feat,day,bn}};
+{const k=k51Shop;k51Shop=function(){k.apply(this,arguments);try{const secs=[...M.querySelectorAll('.k51sec')],dsec=secs.find(e=>/^Daily/.test(e.textContent.trim()));if(!dsec)return;
+ dsec.innerHTML='This week <span>rotates every Monday</span>';const chip=M.querySelector('.k51chip');if(chip&&/New items in/.test(chip.textContent))chip.firstChild.textContent='New items in ';
+ const grp=(t,cat)=>`<div class="k51sub">${t}</div><div class="k51g d">${K51I.filter(i=>i.cat===cat).map(i=>k51Card(i)).join('')}</div>`;
+ const html=`<div class="k51sec">Gear <span>always in stock, never rotates</span></div>${grp('Clubs','club')}${grp('Balls','ball')}${grp('Gloves','glove')}${grp('Shoes','shoe')}`;
+ const bundles=secs.find(e=>/^Bundles/.test(e.textContent.trim()));if(bundles)bundles.insertAdjacentHTML('beforebegin',html)}catch(e){console.error('k58',e)}}}
+(function(){const st=document.createElement('style');st.textContent=`.k51sub{margin:12px 2px 6px;font:800 12px Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#F7D574;opacity:.9}`;document.head.appendChild(st)})();
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
