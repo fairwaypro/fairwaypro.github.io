@@ -4780,6 +4780,222 @@ genHole=function(ci,hi){const H=k49GenHole(ci,hi);try{
   if(H.dips)for(const d of H.dips){const m2=.04*d.r;if(Math.abs(d.dep)>m2)d.dep=Math.sign(d.dep)*m2}}
  }catch(e){}return H};
 
+// ===== PACK p50: Wordle-style Daily card =====
+K22.base='https://fairwaypro.github.io/';
+const K50URL='https://fairwaypro.github.io';
+function k50Sign(df){return df<=-2?['eagle','#4aa8ff','🟦']:df===-1?['birdie','#3fcf6a','🟩']:df===0?['par','#f2c94c','🟨']:df===1?['bogey','#f2994a','🟧']:['double','#e5484d','🟥']}
+function k50Rec(){return LS.get('fp_k50',{})}
+function k50CardHTML(r,opt){opt=opt||{};const n=r.sc.length,pr=r.pars,rel=r.rel,tot=r.sc.reduce((a,b)=>a+b,0);
+ const tiles=r.sc.map((s,i)=>{const g=k50Sign(s-pr[i]);return`<div style="text-align:center"><div style="font-size:10px;opacity:.55;margin-bottom:3px">${r.hn[i]}</div><div title="${g[0]}" style="width:${n>9?24:30}px;height:${n>9?24:30}px;border-radius:7px;background:${g[1]};color:#10130f;font:800 ${n>9?12:15}px Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:center">${s}</div></div>`}).join('');
+ const rs=rel===0?'E':rel>0?'+'+rel:'−'+Math.abs(rel);
+ return`<div id="k50card" style="margin:12px auto;max-width:360px;padding:18px 18px 16px;border-radius:18px;background:linear-gradient(160deg,#16301f,#0d1d14);border:1px solid rgba(247,213,116,.55);box-shadow:0 10px 30px rgba(0,0,0,.35);text-align:center;color:#f6f0dc">
+ <div style="font:700 11px Inter,system-ui,sans-serif;letter-spacing:.28em;opacity:.7">FAIRWAY PRO</div>
+ <div style="font:700 30px Georgia,'Playfair Display',serif;margin:2px 0 2px">Day ${r.num}</div>
+ <div style="font-size:12px;opacity:.65;margin-bottom:12px">${esc(r.course)}</div>
+ <div style="display:flex;justify-content:center;gap:${n>9?4:5}px;flex-wrap:wrap">${tiles}</div>
+ <div style="margin-top:14px;font:800 34px Inter,system-ui,sans-serif;letter-spacing:.01em">${rs}</div>
+ <div style="font-size:13px;opacity:.8">${tot} strokes · par ${r.par}${r.medal&&r.medal!=='none'?' · '+({gold:'Gold',silver:'Silver',bronze:'Bronze'})[r.medal]:''}</div>
+ ${opt.extra||''}</div>`}
+function k50Text(r){const rs=r.rel===0?'E':r.rel>0?'+'+r.rel:'-'+Math.abs(r.rel);const row=r.sc.map((s,i)=>k50Sign(s-r.pars[i])[2]).join('');
+ return`Fairway Pro Day ${r.num}\n${row}\n${rs} (${r.sc.reduce((a,b)=>a+b,0)} strokes)\n${K50URL}`}
+const k50Fin=k15Finish;k15Finish=function(){k50Fin.apply(this,arguments);try{
+ const d=S.daily,me=S.players&&S.players.find(p=>p.me);if(!d||!me||d.tl)return;
+ const n=S.holes.length,sc=me.scores.slice(0,n).map(v=>v||0),t=sc.reduce((a,b)=>a+b,0),rel=t-d.par,medal=t<=d.medals.gold?'gold':t<=d.medals.silver?'silver':t<=d.medals.bronze?'bronze':'none';
+ const rec={num:d.num,course:COURSES[d.ci].name,sc,pars:S.pars.slice(0,n),hn:S.holes.map(h=>h+1),par:d.par,rel,medal};
+ if(d.official){const R=k50Rec();R[d.key]=rec;LS.set('fp_k50',R)}
+ K15.share=k50Text(rec);
+ const rc=$('#k15rc');if(!rc)return;
+ // swap the old emoji row for the card
+ [...rc.children].forEach(el=>{if(el.style&&/letter-spacing:\s*2px/.test(el.getAttribute('style')||''))el.remove()});
+ rc.insertAdjacentHTML('afterbegin',k50CardHTML(rec));
+ const cp=rc.querySelector('[data-pk=k15copy]');if(cp)cp.textContent='Copy score to share';
+ S.endHTML=$('#modal .mbox').innerHTML}catch(e){console.error(e)}};
+// Daily menu: header card with Day N, then today's result
+const k50DM=pkDailyMenu;pkDailyMenu=function(){k50DM();try{
+ const d=pkDailyInfo(),R=k50Rec(),r=R[d.key],h=M.querySelector('.hdr');if(!h)return;const h2=h.querySelector('h2');if(h2)h2.textContent='Daily challenge';
+ const left=Math.max(0,86400000-(Date.now()-new Date().setHours(0,0,0,0))),hh=Math.floor(left/36e5),mm=Math.floor(left%36e5/6e4);
+ const extra=`<div style="margin-top:12px;font-size:12px;opacity:.65">Next daily in ${hh}h ${mm}m</div>`;
+ const fresh=`<div style="margin:12px auto;max-width:360px;padding:18px;border-radius:18px;background:linear-gradient(160deg,#16301f,#0d1d14);border:1px solid rgba(247,213,116,.55);text-align:center;color:#f6f0dc"><div style="font:700 11px Inter,system-ui,sans-serif;letter-spacing:.28em;opacity:.7">FAIRWAY PRO</div><div style="font:700 30px Georgia,'Playfair Display',serif;margin:2px 0 2px">Day ${d.num}</div><div style="font-size:12px;opacity:.65;margin-bottom:12px">${esc(COURSES[d.ci].name)}</div><div style="display:flex;justify-content:center;gap:5px">${d.holes.map(x=>`<div style="text-align:center"><div style="font-size:10px;opacity:.55;margin-bottom:3px">${x+1}</div><div style="width:30px;height:30px;border-radius:7px;background:rgba(255,255,255,.1);border:1px dashed rgba(255,255,255,.3)"></div></div>`).join('')}</div><div style="margin-top:14px;font-size:13px;opacity:.8">Nine holes. Same for everyone. Press Play to start.</div>${extra}</div>`;
+ h.insertAdjacentHTML('afterend',r?k50CardHTML(r,{extra:extra+`<button data-pk="k50copy" style="margin-top:12px;padding:9px 16px;border-radius:10px;border:0;background:#e8c35a;color:#1b1a10;font-weight:800;cursor:pointer">Copy score to share</button>`}):fresh)}catch(e){console.error(e)}};
+document.getElementById('menu').addEventListener('click',e=>{const t=e.target.closest('[data-pk=k50copy]');if(!t)return;const r=k50Rec()[pkDailyInfo().key];if(!r)return;const x=k50Text(r);
+ const done=()=>{t.textContent='Copied!';toast('Score copied. Paste it in a chat.',2200)};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(x).then(done,()=>{});else done()});
+
+// ===== PACK p51: Item Shop (daily rotation, featured, bundles, try-on) =====
+const K51R=[['Common','#9fb3c0'],['Rare','#3ea0ff'],['Epic','#b45cff'],['Legendary','#ffb02e']];
+const K51CAT={outfit:'Outfit',hat:'Headwear',glove:'Glove',club:'Club',shades:'Eyewear',wrist:'Wrist',ball:'Ball',trail:'Trail'};
+// outfit spec: s=shirt, pat, c2 (pattern colour), p=pants, sh=shoes ; hat spec: st, c ; glove: c,m ; club: head,shaft,m,r,em ; shades: fr,ln ; wrist: st,c ; ball/trail: c
+const K51I=[
+ ['o1','outfit','Sunday Whites',0,150,{s:'#f4f1e8',pat:'none',p:'#c9c3b0',sh:'#e8e8e8'}],
+ ['o2','outfit','Pine Green',0,150,{s:'#1f5a3a',pat:'none',p:'#2b2f36',sh:'#f0f0f0'}],
+ ['o3','outfit','Pinstripe Open',0,220,{s:'#1b2a4a',pat:'stripes',c2:'#9fb3d6',p:'#e9e4d6',sh:'#15151a'}],
+ ['o4','outfit','Candy Hoops',1,400,{s:'#e84a5f',pat:'hoops',c2:'#ffffff',p:'#f4f1e8',sh:'#e84a5f'}],
+ ['o5','outfit','Argyle Legend',1,450,{s:'#2a6f4d',pat:'argyle',c2:'#f2c14e',p:'#f2e8cf',sh:'#8b5a2b'}],
+ ['o6','outfit','Tartan Tour',1,500,{s:'#b0212f',pat:'plaid',c2:'#0b6e4f',p:'#1b1b1b',sh:'#ffffff'}],
+ ['o7','outfit','Sunset Fade',1,450,{s:'#ff7a1a',pat:'fade',c2:'#e84a8f',p:'#222222',sh:'#ffffff'}],
+ ['o8','outfit','Camo Caddie',1,400,{s:'#4b5a35',pat:'camo',c2:'#2a3320',p:'#3e4a2c',sh:'#2a2a22'}],
+ ['o9','outfit','Neon Nights',2,1000,{s:'#171726',pat:'checks',c2:'#ff2fd0',p:'#0f0f18',sh:'#39ff14'}],
+ ['o10','outfit','Midnight Major',2,1200,{s:'#0c0c10',pat:'stripes',c2:'#e0b444',p:'#0c0c10',sh:'#e0b444'}],
+ ['o11','outfit','Ice Link',2,1100,{s:'#8fd3ff',pat:'fade',c2:'#ffffff',p:'#dff3ff',sh:'#8fd3ff'}],
+ ['o12','outfit','Champion Gold',3,2800,{s:'#e0b444',pat:'stripes',c2:'#fff1b8',p:'#2a2a2a',sh:'#e0b444'}],
+ ['o13','outfit','Ace of Hearts',3,3000,{s:'#c8102e',pat:'dots',c2:'#ffffff',p:'#ffffff',sh:'#c8102e'}],
+ ['o14','outfit','Galaxy Open',3,3200,{s:'#120a2a',pat:'galaxy',c2:'#b45cff',p:'#120a2a',sh:'#7ec8e3'}],
+ ['h1','hat','Tour Cap',0,100,{st:'cap',c:'#1d2a3a'}],
+ ['h2','hat','Bucket Hat',0,120,{st:'bucket',c:'#c9b28a'}],
+ ['h3','hat','Sun Visor',0,120,{st:'visor',c:'#ffffff'}],
+ ['h4','hat','Pom Beanie',1,300,{st:'beanie',c:'#c8102e'}],
+ ['h5','hat','Pro Headband',1,250,{st:'band',c:'#ff2fa0'}],
+ ['h6','hat','Cowboy Hat',2,800,{st:'cowboy',c:'#7a5230'}],
+ ['h7','hat','Top Hat',2,900,{st:'top',c:'#161616'}],
+ ['h8','hat','Golden Crown',3,2400,{st:'crown',c:'#ffd24a'}],
+ ['g1','glove','Classic White',0,80,{c:'#f4f4f0'}],
+ ['g2','glove','Black Ops',0,100,{c:'#1a1a1a'}],
+ ['g3','glove','Neon Lime',1,250,{c:'#b6ff2f'}],
+ ['g4','glove','Hot Pink',1,250,{c:'#ff2fa0'}],
+ ['g5','glove','Gold Leaf',2,700,{c:'#e0b444',m:.9}],
+ ['g6','glove','Frost Chrome',2,800,{c:'#cfe8f5',m:.95}],
+ ['c1','club','Graphite',0,200,{head:'#2a2a2e',shaft:'#18181a',m:.5,r:.4}],
+ ['c2','club','Fairway Green',0,220,{head:'#1f7a4d',shaft:'#c9ccd0',m:.7,r:.3}],
+ ['c3','club','Copper Forge',1,500,{head:'#b8683c',shaft:'#3a2a20',m:1,r:.28}],
+ ['c4','club','Ocean Blue',1,500,{head:'#2f7fe0',shaft:'#d9e6f5',m:.85,r:.25}],
+ ['c5','club','Titanium',1,600,{head:'#aeb7c0',shaft:'#6b7783',m:1,r:.18}],
+ ['c6','club','Rose Gold',2,1200,{head:'#e6a98f',shaft:'#f3d4c4',m:1,r:.18}],
+ ['c7','club','Neon Strike',2,1100,{head:'#39ff14',shaft:'#111111',m:.4,r:.4,em:1}],
+ ['c8','club','Ice Crystal',2,1250,{head:'#bfe9ff',shaft:'#ffffff',m:.5,r:.1,em:1}],
+ ['c9','club','Gold Standard',3,2500,{head:'#ffd24a',shaft:'#e0b444',m:1,r:.12}],
+ ['c10','club','Obsidian Flame',3,2800,{head:'#ff3b1f',shaft:'#0c0c0c',m:.6,r:.3,em:1}],
+ ['s1','shades','Aviators',1,300,{fr:'#c9b25a',ln:'#1a1a1a',st:'avi'}],
+ ['s2','shades','Retro Rounds',1,300,{fr:'#222222',ln:'#6b3b2a',st:'round'}],
+ ['s3','shades','Neon Wayfarers',2,900,{fr:'#ff2fd0',ln:'#101018',st:'way'}],
+ ['s4','shades','Gold Frames',3,1800,{fr:'#ffd24a',ln:'#ffd24a',st:'avi'}],
+ ['w1','wrist','Sport Watch',0,150,{st:'watch',c:'#222222'}],
+ ['w2','wrist','Red Wristband',0,80,{st:'band',c:'#c8102e'}],
+ ['w3','wrist','Gold Watch',2,900,{st:'watch',c:'#e0b444'}],
+ ['b1','ball','Glow White',1,250,{c:'#f4fff2',em:1}],
+ ['b2','ball','Sunburst',1,250,{c:'#ffb02e'}],
+ ['b3','ball','Plasma Purple',2,700,{c:'#b45cff',em:1}],
+ ['b4','ball','Pure Gold',3,2000,{c:'#ffd24a',m:1}],
+ ['t1','trail','Cyan Streak',1,250,{c:'#2fd0ff'}],
+ ['t2','trail','Rose Streak',1,250,{c:'#ff5fa8'}],
+ ['t3','trail','Emerald Comet',2,700,{c:'#2fff9c'}],
+ ['t4','trail','Solar Flare',3,2000,{c:'#ffb02e'}]
+].map(a=>({id:a[0],cat:a[1],n:a[2],r:a[3],p:a[4],s:a[5]}));
+// season pass exclusives (unlocked by reaching a tier of the monthly season)
+const K51S=[
+ {id:'x1',cat:'outfit',n:'Season Rookie',r:1,p:0,tier:5,s:{s:'#1d6b5a',pat:'hoops',c2:'#9be37a',p:'#f2e8cf',sh:'#ffffff'}},
+ {id:'x2',cat:'hat',n:'Season Cap',r:1,p:0,tier:10,s:{st:'cap',c:'#0b6e4f'}},
+ {id:'x3',cat:'glove',n:'Season Grip',r:2,p:0,tier:15,s:{c:'#9be37a',m:.8}},
+ {id:'x4',cat:'club',n:'Season Legend',r:3,p:0,tier:20,s:{head:'#f7d574',shaft:'#0b6e4f',m:1,r:.12,em:1}}];
+const K51ALL=K51I.concat(K51S),K51ID={};K51ALL.forEach(i=>K51ID[i.id]=i);
+const K51={try:{},sel:null,timer:null};
+function k51St(){const o=LS.get('fp_shop',null)||{};if(!o.own)o.own={};if(!o.eq)o.eq={};return o}
+function k51Save(o){LS.set('fp_shop',o)}
+function k51Tier(){try{return k22Tier(k22St())}catch(e){return 0}}
+function k51Owned(it,o){o=o||k51St();return !!o.own[it.id]||(it.tier&&k51Tier()>=it.tier)}
+function k51Eq(){const o=k51St(),e=Object.assign({},o.eq,K51.try);const r={};for(const c in e){const it=K51ID[e[c]];if(it&&it.cat===c)r[c]=it}return r}
+// ---- patterns / textures ----
+function k51Tex(it){const s=it.s;if(!s||s.pat==='none'||!window.THREE||!THREE.CanvasTexture)return null;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),W=128;x.fillStyle=s.s;x.fillRect(0,0,W,W);x.fillStyle=s.c2||'#fff';x.strokeStyle=s.c2||'#fff';
+ const p=s.pat;
+ if(p==='stripes'){for(let i=0;i<W;i+=16)x.fillRect(i,0,5,W)}
+ else if(p==='hoops'){for(let i=0;i<W;i+=26)x.fillRect(0,i,W,12)}
+ else if(p==='checks'){for(let i=0;i<W;i+=32)for(let j=0;j<W;j+=32)if(((i+j)/32)%2===0)x.fillRect(i,j,32,32)}
+ else if(p==='argyle'){x.globalAlpha=.85;for(let i=0;i<W;i+=64)for(let j=0;j<W;j+=64){x.beginPath();x.moveTo(i+32,j);x.lineTo(i+64,j+32);x.lineTo(i+32,j+64);x.lineTo(i,j+32);x.closePath();x.fill()}x.globalAlpha=1}
+ else if(p==='plaid'){x.globalAlpha=.55;for(let i=0;i<W;i+=32){x.fillRect(i,0,12,W);x.fillRect(0,i,W,12)}x.globalAlpha=1}
+ else if(p==='fade'){const g=x.createLinearGradient(0,0,0,W);g.addColorStop(0,s.s);g.addColorStop(1,s.c2);x.fillStyle=g;x.fillRect(0,0,W,W)}
+ else if(p==='camo'){const R=mulberry(7);for(let i=0;i<26;i++){x.fillStyle=R()<.5?s.c2:'#6b7a4a';x.beginPath();x.ellipse(R()*W,R()*W,10+R()*16,6+R()*10,R()*3,0,7);x.fill()}}
+ else if(p==='dots'){for(let i=8;i<W;i+=24)for(let j=8;j<W;j+=24){x.beginPath();x.arc(i+((j/24)%2?12:0),j,5,0,7);x.fill()}}
+ else if(p==='galaxy'){const R=mulberry(3);const g=x.createRadialGradient(40,50,4,64,64,90);g.addColorStop(0,s.c2);g.addColorStop(1,s.s);x.fillStyle=g;x.fillRect(0,0,W,W);x.fillStyle='#fff';for(let i=0;i<50;i++){x.globalAlpha=.4+R()*.6;x.fillRect(R()*W,R()*W,1+R()*1.5,1+R()*1.5)}x.globalAlpha=1}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,1);t.encoding=THREE.sRGBEncoding;return t}
+// ---- apply to golfer ----
+function k51Apply(){try{if(typeof GR==='undefined'||!GR||!golfer)return;const E=k51Eq(),M3=THREE,head=GR.head,torso=GR.torso,sw=GR.sw;
+ const mat=(c,r,m,e)=>new M3.MeshStandardMaterial({color:col(c),roughness:r==null?.7:r,metalness:m||0,emissive:e?col(c):new M3.Color(0),emissiveIntensity:e?.5:0});
+ const put=(par,geo,m,x,y,z,rx,ry,rz)=>{const o=new M3.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=true;par.add(o);return o};
+ if(E.outfit){const s=E.outfit.s,sm=torso.children[0]&&torso.children[0].material,pm=GR.legs[0].children[0]&&GR.legs[0].children[0].material,fm=GR.legs[0].children[1]&&GR.legs[0].children[1].material;
+  if(sm){const t=k51Tex(E.outfit);sm.color.copy(col(t?'#ffffff':s.s));if(t){sm.map=t}sm.needsUpdate=true}
+  if(pm)pm.color.copy(col(s.p));if(fm)fm.color.copy(col(s.sh));
+  if(E.outfit.id==='o12'&&sm){sm.metalness=.6;sm.roughness=.35}}
+ if(E.glove){const g=sw.children.find(c=>c.geometry&&c.geometry.type==='SphereGeometry');if(g){g.material=mat(E.glove.s.c,.55,E.glove.s.m||0);g.scale.setScalar(1.12)}}
+ if(E.club){const k=E.club.s;const hm=GR.heads.d.children[0].material,sm2=GR.shaft.material;hm.color.copy(col(k.head));hm.metalness=k.m;hm.roughness=k.r;if(k.em){hm.emissive.copy(col(k.head));hm.emissiveIntensity=.55}else{hm.emissive.setRGB(0,0,0);hm.emissiveIntensity=0}sm2.color.copy(col(k.shaft));sm2.metalness=Math.min(1,k.m);sm2.roughness=k.r;hm.needsUpdate=sm2.needsUpdate=true}
+ if(E.hat){const a=AV(),n=a.hat<3?2:0;for(let i=0;i<n;i++){const o=head.children[head.children.length-1-i];if(o)o.visible=false}
+  const h=E.hat.s,hm=mat(h.c,.8),cap=(r,th)=>new M3.SphereGeometry(r,18,10,0,Math.PI*2,0,Math.PI*th),brim=()=>new M3.CylinderGeometry(.115,.115,.012,18,1,false,-Math.PI/2,Math.PI);
+  if(h.st==='cap'){put(head,cap(.123,.5),hm,0,.022,0);put(head,brim(),hm,0,.03,.05)}
+  else if(h.st==='visor'){put(head,new M3.CylinderGeometry(.119,.119,.045,18,1,true),hm,0,.03,0);put(head,brim(),hm,0,.012,.05)}
+  else if(h.st==='bucket'){put(head,new M3.CylinderGeometry(.1,.124,.1,18),hm,0,.075,0);put(head,new M3.CylinderGeometry(.175,.175,.012,22),hm,0,.03,0)}
+  else if(h.st==='beanie'){put(head,cap(.125,.62),hm,0,.02,0);put(head,new M3.SphereGeometry(.03,10,8),mat('#ffffff'),0,.13,0)}
+  else if(h.st==='band'){put(head,new M3.CylinderGeometry(.118,.118,.035,18,1,true),hm,0,.045,0)}
+  else if(h.st==='cowboy'){put(head,new M3.CylinderGeometry(.085,.1,.1,16),hm,0,.085,0);const b=put(head,new M3.CylinderGeometry(.19,.19,.01,24),hm,0,.04,0);b.rotation.z=.08}
+  else if(h.st==='top'){put(head,new M3.CylinderGeometry(.1,.1,.2,18),hm,0,.14,0);put(head,new M3.CylinderGeometry(.16,.16,.012,22),hm,0,.04,0);put(head,new M3.CylinderGeometry(.102,.102,.03,18),mat('#c8102e'),0,.07,0)}
+  else if(h.st==='crown'){const cm=mat(h.c,.25,1);put(head,new M3.CylinderGeometry(.11,.095,.07,12,1,true),cm,0,.07,0);for(let i=0;i<6;i++){const an=i/6*6.283;put(head,new M3.ConeGeometry(.02,.06,6),cm,Math.cos(an)*.1,.13,Math.sin(an)*.1)}}}
+ if(E.shades){const s=E.shades.s,fm=mat(s.fr,.3,.8),lm=mat(s.ln,.15,.4);for(const sx of[-.045,.045]){const l=put(head,s.st==='round'?new M3.CylinderGeometry(.034,.034,.008,14):new M3.BoxGeometry(.06,s.st==='way'?.036:.048,.008),lm,sx,.022,.112);if(s.st==='round')l.rotation.x=Math.PI/2;put(head,new M3.BoxGeometry(.066,.006,.01),fm,sx,.046,.113)}put(head,new M3.BoxGeometry(.03,.008,.008),fm,0,.03,.113);put(head,new M3.BoxGeometry(.2,.008,.008),fm,0,.03,.0,0,0,0).position.z=.02}
+ if(E.wrist){const w=E.wrist.s,arm=sw.children[0];if(arm&&arm.children[1]){put(arm,new M3.CylinderGeometry(.052,.05,w.st==='watch'?.04:.07,12),mat(w.c,.4,w.c==='#e0b444'?.9:.2),0,-.52,0);if(w.st==='watch')put(arm,new M3.BoxGeometry(.04,.012,.04),mat('#8fd3ff',.1,.2,1),0,-.52,.052)}}
+ }catch(e){console.error('k51Apply',e)}}
+const k51BG=buildGolfer;buildGolfer=function(){k51BG.apply(this,arguments);k51Apply()};
+const k51AA=applyAvatar;applyAvatar=function(){k51AA.apply(this,arguments);try{const E=k51Eq();if(E.ball){ball.material.color.copy(col(E.ball.s.c));if(E.ball.s.em){ball.material.emissive&&ball.material.emissive.copy(col(E.ball.s.c));ball.material.emissiveIntensity=.35}else if(ball.material.emissive){ball.material.emissiveIntensity=0}}else if(ball.material.emissive)ball.material.emissiveIntensity=0;if(E.trail)trace.material.color.copy(col(E.trail.s.c))}catch(e){}};
+function k51Refresh(show){buildGolfer();if(show!==false)placeGolfer();applyAvatar()}
+// ---- art (inline SVG) ----
+function k51Art(it,sz){sz=sz||96;const s=it.s,id='k51p'+it.id+(sz>120?'b':''),R=K51R[it.r][1];let b='',defs='';
+ if(it.cat==='outfit'){const f=s.pat==='none'?s.s:`url(#${id})`;const c2=s.c2||'#fff';
+  const P={stripes:`<pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${s.s}"/><rect width="3" height="10" fill="${c2}"/></pattern>`,hoops:`<pattern id="${id}" width="10" height="14" patternUnits="userSpaceOnUse"><rect width="10" height="14" fill="${s.s}"/><rect width="10" height="6" fill="${c2}"/></pattern>`,checks:`<pattern id="${id}" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="${s.s}"/><rect width="7" height="7" fill="${c2}"/><rect x="7" y="7" width="7" height="7" fill="${c2}"/></pattern>`,argyle:`<pattern id="${id}" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="${s.s}"/><path d="M8 0L16 8L8 16L0 8Z" fill="${c2}" opacity=".85"/></pattern>`,plaid:`<pattern id="${id}" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="${s.s}"/><rect width="4" height="14" fill="${c2}" opacity=".6"/><rect width="14" height="4" fill="${c2}" opacity=".6"/></pattern>`,fade:`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.s}"/><stop offset="1" stop-color="${c2}"/></linearGradient>`,camo:`<pattern id="${id}" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="${s.s}"/><ellipse cx="6" cy="7" rx="6" ry="4" fill="${c2}"/><ellipse cx="17" cy="16" rx="7" ry="4" fill="#6b7a4a"/></pattern>`,dots:`<pattern id="${id}" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="${s.s}"/><circle cx="6" cy="6" r="2.2" fill="${c2}"/></pattern>`,galaxy:`<radialGradient id="${id}" cx=".3" cy=".3" r="1"><stop offset="0" stop-color="${c2}"/><stop offset="1" stop-color="${s.s}"/></radialGradient>`}[s.pat]||'';defs=P;
+  b=`<path d="M30 14 L42 8 Q50 18 58 8 L70 14 L88 30 L78 42 L70 36 L70 90 L30 90 L30 36 L22 42 L12 30 Z" fill="${f}" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/><path d="M42 8 Q50 20 58 8" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2"/><rect x="30" y="92" width="16" height="6" rx="2" fill="${s.sh}"/><rect x="54" y="92" width="16" height="6" rx="2" fill="${s.sh}"/><rect x="31" y="78" width="38" height="14" fill="${s.p}" stroke="rgba(0,0,0,.3)"/>`}
+ else if(it.cat==='hat'){const c=s.c;b={cap:`<path d="M20 60 Q20 28 50 28 Q80 28 80 60Z" fill="${c}"/><path d="M60 58 Q95 56 98 64 Q80 70 56 64Z" fill="${c}" opacity=".85"/>`,visor:`<path d="M18 56 Q50 38 82 56 L82 62 Q50 46 18 62Z" fill="${c}"/><path d="M60 58 Q96 58 98 66 Q80 70 56 64Z" fill="${c}" opacity=".85"/>`,bucket:`<path d="M30 58 L34 30 Q50 24 66 30 L70 58Z" fill="${c}"/><ellipse cx="50" cy="60" rx="36" ry="8" fill="${c}" stroke="rgba(0,0,0,.3)"/>`,beanie:`<path d="M20 66 Q18 26 50 26 Q82 26 80 66Z" fill="${c}"/><circle cx="50" cy="22" r="7" fill="#fff"/>`,band:`<rect x="14" y="48" width="72" height="16" rx="8" fill="${c}"/>`,cowboy:`<path d="M34 56 Q36 30 50 34 Q64 30 66 56Z" fill="${c}"/><path d="M6 58 Q50 76 94 58 Q70 66 50 62 Q30 66 6 58Z" fill="${c}"/>`,top:`<rect x="32" y="16" width="36" height="46" fill="${c}"/><rect x="32" y="48" width="36" height="8" fill="#c8102e"/><ellipse cx="50" cy="62" rx="32" ry="7" fill="${c}"/>`,crown:`<path d="M20 64 L24 30 L38 46 L50 24 L62 46 L76 30 L80 64Z" fill="${c}" stroke="#b8860b" stroke-width="2"/>`}[s.st]}
+ else if(it.cat==='glove'){b=`<path d="M34 90 L34 56 Q30 40 38 36 Q42 34 44 40 L44 30 Q48 24 52 30 L52 28 Q56 22 60 28 L60 32 Q64 28 67 33 L66 60 Q74 70 66 90Z" fill="${s.c}" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/><rect x="34" y="82" width="32" height="8" fill="rgba(0,0,0,.18)"/>`}
+ else if(it.cat==='club'){b=`<rect x="58" y="6" width="4" height="70" rx="2" transform="rotate(18 60 40)" fill="${s.shaft}"/><path d="M26 78 Q24 94 46 92 L74 86 Q78 78 66 74 L40 72Z" fill="${s.head}" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/>`}
+ else if(it.cat==='shades'){b=`<rect x="14" y="40" width="30" height="${s.st==='way'?20:26}" rx="${s.st==='round'?13:6}" fill="${s.ln}" stroke="${s.fr}" stroke-width="3"/><rect x="56" y="40" width="30" height="${s.st==='way'?20:26}" rx="${s.st==='round'?13:6}" fill="${s.ln}" stroke="${s.fr}" stroke-width="3"/><path d="M44 46 Q50 42 56 46" fill="none" stroke="${s.fr}" stroke-width="3"/>`}
+ else if(it.cat==='wrist'){b=s.st==='watch'?`<rect x="40" y="6" width="20" height="30" fill="${s.c}"/><rect x="40" y="64" width="20" height="30" fill="${s.c}"/><circle cx="50" cy="50" r="19" fill="${s.c}" stroke="rgba(255,255,255,.4)" stroke-width="2"/><circle cx="50" cy="50" r="14" fill="#8fd3ff"/><path d="M50 50 L50 40 M50 50 L58 52" stroke="#10222c" stroke-width="2"/>`:`<rect x="30" y="30" width="40" height="40" rx="8" fill="${s.c}"/><rect x="30" y="44" width="40" height="5" fill="rgba(255,255,255,.35)"/>`}
+ else if(it.cat==='ball'){defs=`<radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="${s.c}"/><stop offset="1" stop-color="${s.c}"/></radialGradient>`;b=`<circle cx="50" cy="52" r="30" fill="url(#${id})" stroke="rgba(0,0,0,.3)"/>`+[[40,44],[56,40],[62,56],[46,60],[34,58],[52,50]].map(d=>`<circle cx="${d[0]}" cy="${d[1]}" r="2" fill="rgba(0,0,0,.14)"/>`).join('')}
+ else if(it.cat==='trail'){b=`<path d="M10 80 Q40 80 52 50 T92 20" fill="none" stroke="${s.c}" stroke-width="7" stroke-linecap="round" opacity=".9"/><path d="M10 80 Q40 80 52 50 T92 20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/><circle cx="92" cy="20" r="7" fill="#fff"/>`}
+ return`<svg viewBox="0 0 100 100" width="${sz}" height="${sz}" aria-hidden="true"><defs>${defs}</defs>${b}</svg>`}
+// ---- rotation ----
+function k51Key(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function k51Rot(){const R=mulberry(k51Key()*31+7),pool=K51I.slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+ const feat=[],used=new Set(),take=(f,arr,n)=>{for(const it of pool){if(arr.length>=n)break;if(!used.has(it.id)&&f(it)){arr.push(it);used.add(it.id)}}};
+ take(it=>it.r===3&&(it.cat==='outfit'||it.cat==='club'),feat,1);take(it=>it.r===3,feat,1);take(it=>it.r===2&&(it.cat==='outfit'||it.cat==='club'),feat,3);take(it=>it.r===2,feat,3);const day=[];take(it=>it.r<=1,day,6);
+ const outs=pool.filter(i=>i.cat==='outfit'&&!used.has(i.id)),bn=[];for(const o of outs){if(bn.length>=2)break;const h=pool.find(i=>i.cat==='hat'&&!used.has(i.id)&&Math.abs(i.r-o.r)<=1),g=pool.find(i=>i.cat==='glove'&&!used.has(i.id)&&Math.abs(i.r-o.r)<=1),s=pool.find(i=>i.cat==='shades'&&!used.has(i.id)&&Math.abs(i.r-o.r)<=2);const items=[o,h,g,s].filter(Boolean);items.forEach(x=>used.add(x.id));const sum=items.reduce((a,b)=>a+b.p,0);bn.push({id:'bn'+bn.length,n:o.n+' Set',items,p:Math.round(sum*.75),sum,r:Math.max(...items.map(x=>x.r))})}
+ return{feat,day,bn}}
+function k51Left(){const n=new Date(),e=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1).getTime()-n.getTime();const h=Math.floor(e/36e5),m=Math.floor(e%36e5/6e4),s=Math.floor(e%6e4/1e3);return[h,m,s].map(v=>String(v).padStart(2,'0')).join(':')}
+// ---- UI ----
+(function(){const st=document.createElement('style');st.textContent=`.k51h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 4px}.k51t{font:900 44px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;font-style:italic;text-transform:uppercase}.k51t b{color:#f7d574}.k51chip{padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);font-weight:800;font-size:14px;white-space:nowrap}.k51chip i{font-style:normal;color:#f7d574}
+.k51sec{margin:18px 0 8px;display:flex;align-items:center;gap:10px;font:800 15px Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}.k51sec .link{font-size:12px;text-transform:none;letter-spacing:0;text-decoration:underline;color:#f7d574;background:none;border:0;cursor:pointer}.k51sec span{opacity:.6;font-weight:600;letter-spacing:.02em;text-transform:none;font-size:12px}
+.k51g{display:grid;gap:10px}.k51g.f{grid-template-columns:repeat(3,1fr)}.k51g.d{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.k51g.b{grid-template-columns:repeat(2,1fr)}
+.k51c{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:10px 8px 0;border:0;border-radius:14px;color:#fff;cursor:pointer;overflow:hidden;min-height:170px;background:linear-gradient(170deg,var(--rc) -80%,rgba(10,18,12,.96) 78%);box-shadow:inset 0 0 0 2px var(--rc),0 6px 18px rgba(0,0,0,.35);transition:transform .12s}.k51c:hover{transform:translateY(-3px) scale(1.02)}.k51c.big{min-height:260px;padding-top:16px}.k51c .art{margin-top:20px;flex:1;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+.k51c .nm{font:800 13px Inter,system-ui,sans-serif;margin-top:4px;text-transform:uppercase;letter-spacing:.02em}.k51c .ct{font-size:10px;opacity:.65;letter-spacing:.1em;text-transform:uppercase}.k51c .pr{width:calc(100% + 16px);margin:8px -8px 0;padding:8px 0;background:rgba(0,0,0,.55);font:800 14px Inter,system-ui,sans-serif}.k51c .pr.own{color:#7be39a}.k51c .tag{position:absolute;top:8px;left:8px;padding:3px 8px;border-radius:6px;background:var(--rc);color:#10130f;font:800 10px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.k51c.bun{flex-direction:row;min-height:120px;padding:10px 12px;gap:10px;text-align:left}.k51c.bun .arts{display:flex;gap:2px;flex-wrap:wrap;width:150px;justify-content:center}.k51c.bun .info{flex:1}.k51c.bun .pr{position:static;width:auto;margin:6px 0 0;display:inline-block;padding:6px 12px;border-radius:8px}.k51off{color:#f7d574;font-size:11px}
+.k51d{padding:16px}.k51d .art{display:flex;justify-content:center;padding:14px;border-radius:16px;margin:10px 0;background:linear-gradient(170deg,var(--rc) -80%,rgba(10,18,12,.9) 80%);box-shadow:inset 0 0 0 2px var(--rc)}.k51d h3{margin:0;font:900 26px Inter,system-ui,sans-serif;text-transform:uppercase;font-style:italic}.k51d .go2{display:block;width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;font:800 16px Inter,system-ui,sans-serif;cursor:pointer;background:#f7d574;color:#1b1608}.k51d .go2.alt{background:rgba(255,255,255,.12);color:#fff}.k51d .go2:disabled{opacity:.45;cursor:default}
+@media(max-width:640px){.k51g.f{grid-template-columns:1fr 1fr}.k51g.b{grid-template-columns:1fr}.k51t{font-size:32px}}`;document.head.appendChild(st)})();
+function k51Card(it,big){const o=k51Owned(it),eq=k51St().eq[it.cat]===it.id,rc=K51R[it.r][1];return`<button class="k51c${big?' big':''}" style="--rc:${rc}" data-k51="sel:${it.id}"><span class="tag">${K51R[it.r][0]}</span><div class="art">${k51Art(it,big?132:84)}</div><div><div class="ct">${K51CAT[it.cat]}</div><div class="nm">${esc(it.n)}</div></div><div class="pr${o?' own':''}">${eq?'Equipped':o?'Owned':it.p.toLocaleString('en-US')+' coins'}</div></button>`}
+function k51Bun(b){const own=b.items.every(i=>k51Owned(i)),rc=K51R[b.r][1];return`<button class="k51c bun" style="--rc:${rc}" data-k51="bun:${b.id.slice(2)}"><span class="tag">Bundle</span><div class="arts">${b.items.map(i=>k51Art(i,60)).join('')}</div><div class="info"><div class="nm">${esc(b.n)}</div><div class="ct">${b.items.map(i=>K51CAT[i.cat]).join(' · ')}</div><div class="pr${own?' own':''}">${own?'Owned':b.p.toLocaleString('en-US')+' coins'}</div> ${own?'':`<span class="k51off">Save ${Math.round((1-b.p/b.sum)*100)}% (${b.sum.toLocaleString('en-US')})</span>`}</div></button>`}
+function k51Leave(){K51.try={};K51.sel=null}
+function k51Shop(){k51Leave();if(S.phase==='locker'){S.phase='menu';cam.clearViewOffset();golfer.visible=false;ball.visible=false}
+ clearInterval(K51.timer);const P=prof(),R=k51Rot(),s=k22St?k51Tier():0;
+ openMenu(`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2 style="display:none">Item shop</h2></div>
+ <div class="k51h"><div class="k51t">Item <b>Shop</b></div><div style="display:flex;gap:8px;flex-wrap:wrap"><div class="k51chip">New items in <i id="k51cd">${k51Left()}</i></div><div class="k51chip"><i>${(P.money||0).toLocaleString('en-US')}</i> coins</div></div></div>
+ <div class="sm">Earn coins from rounds, the daily challenge and your season pass. No real money.</div>
+ <div class="k51sec">Featured</div><div class="k51g f">${R.feat.map(i=>k51Card(i,true)).join('')}</div>
+ <div class="k51sec">Daily <span>rotates every midnight</span></div><div class="k51g d">${R.day.map(i=>k51Card(i)).join('')}</div>
+ <div class="k51sec">Bundles <span>25% off the set</span></div><div class="k51g b">${R.bn.map(k51Bun).join('')}</div>
+ <div class="k51sec">Season pass rewards <span>tier ${s} of 20 · <button class="link" data-pk="season" style="padding:0">open pass</button></span></div><div class="k51g d">${K51S.map(i=>{const o=k51Owned(i),rc=K51R[i.r][1];return`<button class="k51c" style="--rc:${rc}" data-k51="sel:${i.id}"><span class="tag">Tier ${i.tier}</span><div class="art">${k51Art(i,84)}</div><div><div class="ct">${K51CAT[i.cat]}</div><div class="nm">${esc(i.n)}</div></div><div class="pr${o?' own':''}">${o?(k51St().eq[i.cat]===i.id?'Equipped':'Unlocked'):'Reach tier '+i.tier}</div></button>`}).join('')}</div>
+ <div class="k51sec">My items <span>${Object.keys(k51St().own).length+K51S.filter(i=>k51Owned(i)).length} owned</span></div><div class="k51g d">${K51ALL.filter(i=>k51Owned(i)).map(i=>k51Card(i)).join('')||'<div class="sm">Nothing yet. Buy something above.</div>'}</div>`);
+ K51.timer=setInterval(()=>{const e=document.getElementById('k51cd');if(!e||M.hidden){clearInterval(K51.timer);return}e.textContent=k51Left()},1000)}
+function k51Detail(id){const it=K51ID[id];if(!it)return;K51.sel=id;K51.try={};K51.try[it.cat]=id;
+ clearInterval(K51.timer);
+ if(S.phase!=='locker'){locker()}
+ const P=prof(),o=k51Owned(it),eq=k51St().eq[it.cat]===id,rc=K51R[it.r][1],can=(P.money||0)>=it.p;
+ openMenu(`<div class="lpanel k51d" style="--rc:${rc}"><div class="hdr"><button class="back" data-k51="shop" aria-label="Back to shop">‹</button><h2 style="font-size:18px">Item shop</h2></div>
+ <div class="art">${k51Art(it,150)}</div>
+ <div class="ct" style="color:${rc};font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:12px">${K51R[it.r][0]} ${K51CAT[it.cat]}</div><h3>${esc(it.n)}</h3>
+ <p class="sm">You are trying this on now. ${it.tier?`Reward for reaching season tier ${it.tier}.`:o?'You own it.':`Costs ${it.p.toLocaleString('en-US')} coins. You have ${(P.money||0).toLocaleString('en-US')}.`}</p>
+ ${eq?`<button class="go2 alt" data-k51="un:${id}">Unequip</button>`:o?`<button class="go2" data-k51="eq:${id}">Equip</button>`:it.tier?`<button class="go2" disabled>Reach season tier ${it.tier}</button>`:`<button class="go2" data-k51="buy:${id}" ${can?'':'disabled'}>${can?'Buy for '+it.p.toLocaleString('en-US')+' coins':'Not enough coins ('+(it.p-(P.money||0)).toLocaleString('en-US')+' more)'}</button>`}
+ <button class="go2 alt" data-k51="shop">Back to shop</button></div>`,'lk');
+ k51Refresh()}
+function k51Buy(id){const it=K51ID[id],P=prof();if(!it||it.tier||k51Owned(it)||(P.money||0)<it.p)return;P.money-=it.p;LS.set('fp_career',P);const o=k51St();o.own[id]=1;o.eq[it.cat]=id;k51Save(o);K51.try={};toast('Purchased '+it.n,2200);try{k48Sfx('milestone')}catch(e){}k51Detail(id);}
+function k51Equip(id,on){const it=K51ID[id],o=k51St();if(!it)return;if(on&&k51Owned(it))o.eq[it.cat]=id;else if(!on&&o.eq[it.cat]===id)delete o.eq[it.cat];k51Save(o);K51.try={};k51Detail(id)}
+function k51BuyBun(i){const R=k51Rot(),b=R.bn[i],P=prof();if(!b)return;const need=b.items.filter(x=>!k51Owned(x));if(!need.length)return;const cost=Math.round(need.reduce((a,x)=>a+x.p,0)*.75);if((P.money||0)<cost){toast('Not enough coins for this bundle',2200);return}P.money-=cost;LS.set('fp_career',P);const o=k51St();need.forEach(x=>o.own[x.id]=1);b.items.forEach(x=>o.eq[x.cat]=x.id);k51Save(o);K51.try={};toast('Bundle unlocked: '+b.n,2400);k51Refresh();k51Shop()}
+M.addEventListener('click',e=>{const t=e.target.closest('[data-k51]');if(!t)return;const [a,x]=t.dataset.k51.split(':');e.stopPropagation();
+ if(a==='shop'){k51Shop();k51Refresh(false);golfer.visible=false}else if(a==='sel')k51Detail(x);else if(a==='buy')k51Buy(x);else if(a==='eq')k51Equip(x,true);else if(a==='un')k51Equip(x,false);else if(a==='bun')k51BuyBun(+x)},true);
+// entry points: home footer link and Locker tabs
+const k51Home=home;home=function(){K51.try={};k51Home.apply(this,arguments);try{const mf=M.querySelector('.mfoot');if(mf&&!mf.querySelector('[data-k51=shop]'))mf.insertAdjacentHTML('afterbegin','<button class="link" data-k51="shop">Item shop</button>')}catch(e){}};
+const k51Tabs=k14Tabs;k14Tabs=function(cur){const h=k51Tabs(cur);return h.replace('</div>','<button data-k51="shop">Item shop</button></div>')};
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
