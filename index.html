@@ -3438,7 +3438,7 @@ const k16CH=commitHole;commitHole=function(p,sc){k16CH(p,sc);try{const d=S.daily
  if(d.prac){st.pp=(h+1)%18;tlSave(st);setTimeout(()=>toast('Practice hole done (not counted)',2000),1500)}
  else if(ph.k!=='rd'||ph.r!==d.rd||ph.wk!==st.wk){setTimeout(()=>toast('That round has closed, so the hole did not count.',3000),1500)}
  else if(st.r[d.rd][h]==null){st.r[d.rd][h]=sc;tlSave(st);const k=()=>LS.set('fp_tlsync',st.wk+':'+tlPlayed(st));tlPush(st).then(k).catch(()=>{});setTimeout(()=>toast('Tour League: '+TLN[3+(d.rd===2?3:d.rd)]+', '+st.r[d.rd].filter(v=>v!=null).length+' of 18',2200),1500)}}}catch(e){}};
-const k16OM=olMenu;olMenu=function(){k16OM.apply(this,arguments);try{const b=M.querySelector('.mbtns');if(b&&!b.querySelector('[data-pk="tl"]'))b.insertAdjacentHTML('afterbegin','<button class="mb primary" data-pk="tl"><div class="h">Weekly Tour League</div><div class="d">Practice Sat-Mon, rounds Tue and Wed, the cut, then the final Fri. Climb divisions, win prize money</div></button>')}catch(e){}};
+const k16OM=olMenu;olMenu=function(){k16OM.apply(this,arguments);try{const b=M.querySelector('.mbtns');if(b&&!b.querySelector('[data-pk="tl"]'))b.insertAdjacentHTML('afterbegin','<button class="mb primary" data-pk="tl"><div class="h">Daily Tour League</div><div class="d">One 18-hole round, open all day, on a secret course. Climb divisions, win prizes</div></button>')}catch(e){}};
 const k16A=pkAct;pkAct=function(a){if(typeof a==='string'&&(a==='tl'||a.startsWith('tl:'))){const[,k,v]=a.split(':');
   if(a==='tl'){TLS.tab='div';return tlMenu()}
   if(k==='p')return tlStart(+v);
@@ -3652,9 +3652,9 @@ function k22Visit(){try{const m=/#profile=([\w\-]+)/.exec(location.hash);if(!m)r
 async function k22HoF(){openMenu(`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Hall of Fame</h2></div><p class="sm">Loading past Tour League champions…</p>`);
  const wk=tlWeek(),ws=[];for(let i=1;i<=8;i++)if(wk-i>=0)ws.push(wk-i);let out='';
  try{const res=await Promise.all(ws.map(w=>tlFetch(w).then(r=>({w,r})).catch(()=>({w,r:[]}))));
-  for(const{w,r}of res){const pars=COURSES[tlCfg(w).ci].pars,rows=r.filter(x=>x.s&&tlStat(x,pars).rd.every(q=>q.c));if(!rows.length)continue;
+  for(const{w,r}of res){const pars=tlCourse(w).pars,rows=r.filter(x=>x.s&&tlStat(x,pars).rd.every(q=>q.c));if(!rows.length)continue;
    const line=TLDIV.map(d=>{const a=rows.filter(x=>x.d===d);if(!a.length)return'';const top=tlSort(a,pars,true)[0];if(!top||top.cut)return'';return`<div class="k22r"><b style="width:auto;min-width:96px">${d}</b><span>${esc(top.n||'Player')} <small style="color:var(--dim)">${top.tag}</small></span><i>${fmtPar(top.x.t)}</i></div>`}).join('');
-   if(line)out+=`<h3>Week ${w+1} · ${COURSES[tlCfg(w).ci].name}</h3>${line}`}
+   if(line)out+=`<h3>${w<100?'Week ':'Day '}${w<100?w+1:w-795} · ${tlCourse(w).name}</h3>${line}`}
  }catch(e){out=''}
  const el=M.querySelector('.sm');if(!el)return;el.outerHTML=out||'<p class="sm">No completed weeks yet. Champions appear here after a week finishes.</p>'}
 const k22A=pkAct;pkAct=function(a){if(typeof a==='string'){if(a==='season')return k22Menu();if(a.startsWith('season:claim:'))return k22Claim(+a.split(':')[2]);if(a==='club')return k22Club();if(a==='club:copy'){const l=k22Link();try{navigator.clipboard.writeText(l).then(()=>k22Club('Link copied. Send it to a friend.'),()=>k22Club(l))}catch(e){k22Club(l)}return}if(a==='hof')return k22HoF()}return k22A(a)};
@@ -4062,7 +4062,7 @@ function k39Build(){
   <button class="k39c k39car" ${at('career')}><span class="tg">CAREER</span><h4>Career tour</h4><p>${coins.toLocaleString('en-US')} coins · ${win.toLocaleString('en-US')} winnings</p><div class="bar"><i style="width:${Math.min(100,Math.round((P.wins||0)*12.5))}%"></i></div></button>
   <div class="k39two"><button class="k39c k39n" ${at('daily')}><span class="tg">NEW</span><h4>Daily challenge</h4><p>Same 9 holes for everyone</p></button><button class="k39c k39n b" ${at('mc')}><span class="tg">PLAY</span><h4>Moments</h4><p>Sponsor scenarios and rivals</p></button></div>
   <div class="k39sp"></div>
-  <button class="k39c k39cup" ${at('tl')}><div><span class="tg">WEEKLY</span><h4>Tour league</h4><p>${esc(cup)}</p></div><span class="go">›</span></button>
+  <button class="k39c k39cup" ${at('tl')}><div><span class="tg">DAILY</span><h4>Tour league</h4><p>${esc(cup)}</p></div><span class="go">›</span></button>
   <div class="k39c k39gm"><div class="lb"><span>GAME MODE</span><span class="arr"><button data-k39="prev" aria-label="Previous mode">‹</button><button data-k39="next" aria-label="Next mode">›</button></span></div><h3></h3><p></p><button class="k39play" data-go="quick">Play<kbd>ENTER</kbd><span>➜</span></button></div>
  </div>
  <div class="k39who">${esc((P.name||'Your golfer'))}${typeof k22Title==='function'&&k22Title()?' · '+esc(k22Title()):''}</div>
@@ -5095,6 +5095,77 @@ const k53ER=endRound;endRound=function(t){k53ER(t);try{if(!S.k53||S.mode!=='vs')
 K25.hubs.prog[2].unshift(['k53q','Daily quests','Three goals a day, plus a bonus for all three'],['k53m','1v1 match','Nine holes head to head against a computer golfer']);
 const k53PA=pkAct;pkAct=function(a){if(a==='k53q')return k53Menu();if(a==='k53m')return k53Match();return k53PA(a)};
 const k53Su=setup;setup=function(m){try{S.k53=0}catch(e){}return k53Su.apply(this,arguments)};
+
+// ===== PACK p54: Daily Tour League (24-hour window, one 18-hole round, secret one-off course, no practice) =====
+const K54={cache:{},nm:['Ironwood Ridge','Silver Lake Classic','Cobalt Dunes','Larkspur National','Granite Hollow','Saltmarsh Links','Red Cedar Club','Stonebridge','Foxtail Run','Highgate Moor','Driftwood Point','Marlow Heights','Kestrel Downs','Bramble Hill','Sable Creek','Whitfield Park']};
+function k54ET(t){const o={};new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',hourCycle:'h23'}).formatToParts(new Date(t)).forEach(p=>{o[p.type]=+p.value});return o}
+tlWeek=function(t){const e=k54ET(t||Date.now());return Math.round(Date.UTC(e.year,e.month-1,e.day)/TLDAY)-20000}
+function k54Start(wk){const d=new Date((wk+20000)*TLDAY);let c=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),5);if(k54ET(c).hour!==0)c-=36e5;return c}
+tlEnd=function(wk){return k54Start(wk+1)}
+tlPh=function(t){const wk=tlWeek(t);return{wk,d:0,k:'rd',r:0,name:'Daily Tour',next:tlEnd(wk)}}
+function k54Old(wk){const R=mulberry(wk*7919+5);R();R();const ci=Math.floor(R()*NC),wl=['sunny','morning','overcast','windy','noon','dew','sunset'],wx=wl[Math.floor(R()*7)],wxr=[wx,wl[Math.floor(R()*7)],wl[Math.floor(R()*7)]];return{wk,ci,wx,wxr,seed:wk*977+13}}
+tlCfg=function(wk){if(wk<100)return k54Old(wk);const R=mulberry(wk*104729+17),wl=['sunny','morning','overcast','windy','noon','dew','sunset','mist'],wx=wl[Math.floor(R()*wl.length)];return{wk,ci:-1,wx,wxr:[wx,wx,wx],seed:wk*977+13}}
+function k54Make(wk){if(K54.cache[wk])return K54.cache[wk];
+ const R=mulberry(wk*7561+3),pk=a=>a[Math.floor(R()*a.length)],th=pk(THKEY);let pars;
+ for(let tr=0;tr<200;tr++){pars=[3,3,3,3,5,5,5,5,4,4,4,4,4,4,4,4,4,4];for(let i=17;i>0;i--){const j=Math.floor(R()*(i+1));[pars[i],pars[j]]=[pars[j],pars[i]]}
+  let ok=true;for(let i=1;i<18;i++){if(pars[i]!==4&&pars[i]===pars[i-1])ok=false;if(i>1&&pars[i]===pars[i-1]&&pars[i]===pars[i-2])ok=false}if(ok&&pars[0]===4&&pars[17]!==3)break}
+ const nm=K31N.slice();
+ const holes=pars.map((p,i)=>{const y=Math.round(p===3?160+R()*75:p===4?375+R()*105:530+R()*70),sp={n:nm.splice(Math.floor(R()*nm.length),1)[0]||'Hole '+(i+1),p,y},k=[];
+  if(p>3&&R()<.58){const sd=R()<.5?-1:1;sp.b=[[.5+R()*.18,0],[1,Math.round(sd*(14+R()*40))]]}
+  const gs=['g:L','g:R','g:B','g:FL','g:FR'];for(let n=2+Math.floor(R()*3);n>0;n--)k.push(gs.splice(Math.floor(R()*gs.length),1)[0]+(R()<.35?':l':''));
+  if(p>3)for(let n=1+Math.floor(R()*2);n>0;n--)k.push(`f:${Math.round(y*(.5+R()*.22))}:${R()<.5?'L':'R'}:${pk(['s','m','l'])}`);
+  sp.k=k;const r=R();
+  if(p===3&&r<.2){sp.gw=28;sp.gd=32;sp.w=['i:40'];sp.k=['g:FR:s']}else if(p===3&&r<.45)sp.w=['gs:'+pk(['FL','FR','L','R'])+':30:22'];else if(p>3&&y>370&&r<.3)sp.w=[`s:${R()<.5?'L':'R'}:${Math.round(y*.35)}:${Math.round(y*.8)}:6:28`];
+  if(R()<.55)sp.el=Math.round((R()-.5)*44);return sp});
+ const c={name:K54.nm[wk%K54.nm.length],loc:'Daily Tour course · built fresh for day '+(wk-795),theme:th,seed:(wk*131+7)%90000+11,holes,custom:true,gen:true,tl:1,pars:holes.map(h=>h.p),yards:holes.map(h=>h.y),names:holes.map(h=>h.n)};
+ c.total=c.yards.reduce((a,b)=>a+b,0);c.par=c.pars.reduce((a,b)=>a+b,0);K54.cache[wk]=c;return c}
+function tlCourse(wk){return wk<100?COURSES[k54Old(wk).ci]:k54Make(wk)}
+function k54Place(wk){const c=k54Make(wk);let i=COURSES.indexOf(c);if(i<0){if(COURSES.length>NC&&COURSES[COURSES.length-1].custom)COURSES.pop();COURSES.push(c);i=COURSES.length-1}return i}
+tlLoad=function(){const wk=tlWeek();let st=LS.get('fp_tl',null);if(!st||st.wk!==wk||!Array.isArray(st.r))st={wk,r:tlBlank(),pp:0,div:(st&&st.div)||'Rookie',ip:null};st.r=[0,1,2].map(i=>Array.isArray(st.r[i])&&st.r[i].length===18?st.r[i]:Array(18).fill(null));return st}
+tlEntry=function(st){const pars=tlCourse(st.wk).pars;let t=0;st.r.forEach(a=>a.forEach((v,i)=>{if(v!=null)t+=v-pars[i]}));const th=st.r[0].filter(v=>v!=null).length;return{n:olName(),s:st.r.map(a=>a.map(tlCh).join('')).join('|'),t,th,d:st.div,u:Date.now()}}
+function k54Prize(rank,n){if(rank===1&&n>=5)return{cash:8000,coins:500,txt:'Daily Champion',promo:true};if(rank===1)return{cash:8000,coins:500,txt:'Daily winner'};if(rank<=3)return{cash:4000,coins:300,txt:rank===2?'Silver podium':'Bronze podium'};if(rank<=10)return{cash:1500,coins:150,txt:'Top 10'};return{cash:500,coins:60,txt:'Finished the round'}}
+tlPayouts=async function(){const wk=tlWeek(),cl=LS.get('fp_tlclaim',{}),me=olPid(),out=[];
+ for(let w=Math.max(796,wk-7);w<wk;w++){if(cl[w])continue;let rows;try{rows=await tlFetch(w)}catch(e){break}
+  cl[w]=1;const pars=tlCourse(w).pars,m0=rows.find(r=>r.pid===me);if(!m0)continue;
+  const L=tlSort(rows.filter(r=>r.d===m0.d),pars,false),pool=L.filter(r=>r.x.rd[0].c).sort((a,b)=>a.x.t-b.x.t||a.u-b.u),rank=pool.findIndex(r=>r.pid===me)+1;if(!rank)continue;
+  const pz=k54Prize(rank,pool.length),sk=LS.get('fp_tlstk',{n:0,last:0});sk.n=sk.last===w-1?sk.n+1:1;sk.last=w;LS.set('fp_tlstk',sk);const sb=Math.min(100,sk.n*10);
+  out.push({w,rank,cash:pz.cash,coins:pz.coins+sb,sb,sk:sk.n,txt:pz.txt,promo:!!pz.promo,div:m0.d,of:pool.length})}
+ LS.set('fp_tlclaim',cl);
+ if(out.length){const P=prof(),st=tlLoad();out.forEach(o=>{P.win=(P.win||0)+Math.round(o.cash/100);P.money=(P.money||0)+o.coins;if(o.promo){const i=TLDIV.indexOf(st.div);if(i>=0&&i<TLDIV.length-1)st.div=TLDIV[i+1];LS.set('fp_tlwins',(LS.get('fp_tlwins',0)||0)+1)}});LS.set('fp_career',P);tlSave(st)}
+ return out}
+tlRows=function(){const rows=TLS.rows||[],st=tlLoad(),me=olPid(),fr=LS.get('fp_tlfr',[]),pars=tlCourse(st.wk).pars;
+ let L=tlSort(rows,pars,false);L=TLS.tab==='fr'?L.filter(r=>r.pid===me||fr.includes(r.tag)):L.filter(r=>r.d===st.div);L=L.slice(0,30);
+ if(!L.length)return'<p class="sm">No scores yet today. Be the first on the board.</p>';
+ const h=L.map((r,i)=>`<tr${r.pid===me?' style="font-weight:800;color:#e8c35a"':''}><td>${i+1}</td><td>${esc(r.n)}</td><td>${fmtPar(r.x.t)}</td><td>${r.x.rd[0].c?'F':r.x.rd[0].n?'Thru '+r.x.rd[0].n:'-'}</td></tr>`).join('');
+ return`<table class="pkt"><tr><th>#</th><th>Player</th><th>To par</th><th>Thru</th></tr>${h}</table>`}
+function k54Time(t){return new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',timeZoneName:'short'})}
+tlMenu=async function(){const st0=tlLoad();tlSave(st0);
+ const draw=()=>{const ph=tlPh(),wk=ph.wk,C=tlCourse(wk),st=tlLoad(),fr=LS.get('fp_tlfr',[]),w=LS.get('fp_tlwins',0)||0,a=st.r[0],done=a.filter(v=>v!=null).length,sk=LS.get('fp_tlstk',{n:0}),open=k54Start(wk);
+  const start=k54Time(open),inprog=st.ip!=null&&a[st.ip]==null,rel=a.reduce((t,v,i)=>v==null?t:t+v-C.pars[i],0);
+  const body=done===18?`<div style="margin:8px 0"><b>Round complete: ${fmtPar(rel)}</b></div><div class="sm">Your score is posted. Standings below update live. Prizes are paid when you open this screen after the day ends, in ${tlIn(ph.next-Date.now())}.</div>`
+   :`<div class="sm">Today's round closes in ${tlIn(ph.next-Date.now())}. One round of 18 holes, no practice and no mulligans. Same course, weather, wind and pins for everyone.</div><div style="margin:8px 0"><b>${done?'Thru '+done+' of 18 · '+fmtPar(rel):'You have not started yet'}</b></div>${inprog?'<p class="sm" style="color:#ff8a7a">You left a hole unfinished. If you start again it counts as a max score (par + 5).</p>':''}<div class="mbtns"><button class="mb primary" data-pk="tl:p:18"><div class="h">${done||inprog?'Resume round':'Start your round'}</div><div class="d">${18-done} holes left</div></button></div>`;
+  openMenu(`<div class="hdr"><button class="back" data-pk="online" aria-label="Back">‹</button><h2>Daily Tour League</h2></div>
+  ${TLS.pay&&TLS.pay.length?TLS.pay.map(o=>`<div class="card" style="border-color:#e8c35a"><div class="big">${o.txt}: +${Math.round(o.cash/100).toLocaleString('en-US')} winnings · +${o.coins} coins</div><div class="sm">Day ${o.w-795} · finished #${o.rank} of ${o.of} in ${o.div}${o.promo?' · promoted a division!':''}${o.sb?' · includes a '+o.sk+'-day play streak bonus':''}</div></div>`).join(''):''}
+  <div class="card"><div class="sm">Day ${wk-795} · ${st.div} division${w?` · ${w} daily title${w>1?'s':''}`:''}${sk.n>1?` · ${sk.n}-day streak`:''}</div><div class="big">${esc(C.name)}</div><div class="sm">${C.total.toLocaleString('en-US')} yd · par ${C.par}. A one-off course, built fresh today.</div>${body}</div>
+  <div class="lktabs"><button class="${TLS.tab==='div'?'on':''}" data-pk="tl:tab:div">Standings · ${st.div}</button><button class="${TLS.tab==='fr'?'on':''}" data-pk="tl:tab:fr">Friends only</button><button data-pk="tl:ref">Refresh</button></div>
+  ${TLS.err?`<p style="color:#ff8a7a;font-weight:700">${esc(TLS.err)}</p>`:''}${TLS.busy?'<p class="sm">Loading…</p>':tlRows()}
+  <p class="sm">Next tour opens at ${k54Time(ph.next)} (midnight Eastern) on a new secret course. Its name is not revealed until then.</p>
+  <h3>Friends</h3><p class="sm">Your friend tag: <b style="letter-spacing:.2em;font-size:18px">${tlTag()}</b>. Share it. ${fr.length?'Following: '+fr.map(esc).join(', ')+'.':''}</p>
+  <div class="names"><input id="tlfr" maxlength="6" placeholder="FRIEND TAG" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"></div><div class="mbtns" style="margin-top:8px"><button class="mb" data-pk="tl:add"><div class="h">Add friend</div></button></div>
+  <p class="sm">Every day runs 12:00 AM to 11:59 PM Eastern (opens at ${start} your time today). The course is generated for that day only and is never in Quick round. Prizes by finish in your division: 1st +80 winnings and 500 coins (and a division promotion when five or more players finish), 2nd-3rd +40 and 300 coins, top 10 +15 and 150 coins, any finish +5 and 60 coins. A play streak adds up to 100 bonus coins.</p>`)};
+ TLS.busy=1;TLS.err='';draw();
+ try{TLS.pay=await tlPayouts();const st=tlLoad(),pl=tlPlayed(st),key=st.wk+':'+pl;if(pl>0&&LS.get('fp_tlsync','')!==key)await tlPush(st).then(()=>LS.set('fp_tlsync',key));TLS.rows=await tlFetch(tlWeek())}
+ catch(e){TLS.err='Could not reach the league. Tour League works on the GitHub version of the game (bit.ly/PlayFairwayPro).'}
+ TLS.busy=0;if(M.querySelector('.lktabs'))draw()}
+tlStart=function(){const st=tlLoad(),ph=tlPh(),wk=st.wk,C=tlCourse(wk),cfg=tlCfg(wk);
+ if(st.ip!=null&&st.r[0][st.ip]==null){st.r[0][st.ip]=C.pars[st.ip]+5;st.ip=null;tlSave(st);tlPush(st).catch(()=>{});toast('Unfinished hole counted as a max score',2600)}
+ const first=st.r[0].findIndex(v=>v==null);if(first<0){toast('You have finished today\'s round',2200);return}
+ const ci=k54Place(wk),holes=[];for(let i=first;i<18;i++)holes.push(i);
+ S.mode='quick';S.daily={key:'tl'+wk+'r0',seed:cfg.seed,ci,holes,wx:cfg.wx,par:holes.reduce((a,h)=>a+C.pars[h],0),goal:-999,medals:{bronze:-999,silver:-999,gold:-999},theme:{name:'Daily Tour'},clubs:null,fast:false,windR:null,eagleBonus:0,mult:1,num:wk,dow:0,tl:1,rd:0,prac:0,official:true,attempt:1};
+ S.ci=ci;S.holes=holes;S.wx=cfg.wx;S.opp=1;S.names=SU.names;S.np=1;ball.visible=true;startRound();
+ setTimeout(()=>{try{banner('Daily Tour League',C.name+' · hole '+(holes[0]+1)+' of 18')}catch(e){}},900)}
+const k54SH=startHole;startHole=function(){k54SH.apply(this,arguments);try{if(S.daily&&S.daily.tl&&!S.daily.prac){const st=tlLoad();st.ip=S.holes[S.k];tlSave(st)}}catch(e){}};
+const k54CH=commitHole;commitHole=function(p,sc){k54CH(p,sc);try{const d=S.daily;if(d&&d.tl&&p&&p.me){const st=tlLoad();st.ip=null;tlSave(st)}}catch(e){}};
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
