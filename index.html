@@ -5581,6 +5581,8 @@ h1,h2,h3,h4,#menu button:not(.swt):not(.back):not(.k61s),#modal button,.lktabs b
 .k59n,.k61trk .k59n{font-size:30px!important}`;document.head.appendChild(st)})();
 (function(){const st=document.createElement('style');const sel='html body h1,html body h2,html body h3,html body h4,html body #menu h2,html body #menu h3,html body .hdr h2,html body .big,html body .cond,html body .mbox h2,html body .mb .h,html body .cc .n,html body .go,html body .tg,html body .k45gh,html body b.lg,html body .brand b';
 st.textContent=sel+`{font-family:var(--fd)!important;text-transform:uppercase!important;font-style:normal!important;font-weight:400!important;letter-spacing:.03em!important}html body h4,html body h3{line-height:1.05!important}`;document.head.appendChild(st)})();
+(function(){const st=document.createElement('style');const L=['.k39c h4','.k39c .tg','.k39 h1','.k39 h2','.k39 h3','.k39 .t','.k39t','.k39gm h3','.k39play','.k39dr h2','#banner .t','#lt','#lt b','#hintro b','.kpi .v','.k45sum b','.k45adv summary'];
+st.textContent=L.map(s=>'html body '+s).join(',')+`{font-family:var(--fd)!important;text-transform:uppercase!important;font-style:normal!important;font-weight:400!important;letter-spacing:.03em!important}`;document.head.appendChild(st)})();
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
