@@ -6231,6 +6231,10 @@ function k73Env(){try{const top=skyU.top.value,hor=skyU.hor.value,mk=(side)=>{co
 {const k=k73Polish;k73Polish=function(){k();try{const T=k73Tex();holeG.children.forEach(o=>{if(o.isInstancedMesh&&!o.k73f&&o.geometry&&o.geometry.type==='IcosahedronGeometry'&&o.geometry.parameters&&o.geometry.parameters.radius<.3&&o.geometry.parameters.detail===0){o.k73f=1;const g=k73Geo('bush').clone();g.scale(.2,.2,.2);o.geometry=g;o.material.flatShading=false;o.material.map=T.leaf;o.material.needsUpdate=true}})}catch(e){}}}
 // tee markers: tournament style blocks instead of plain balls
 {const k=k73Polish;k73Polish=function(){k();try{if(H&&!H.range)holeG.children.forEach(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.geometry&&o.geometry.type==='SphereGeometry'&&o.geometry.parameters&&Math.abs(o.geometry.parameters.radius-.1)<.001&&!o.k73t){o.k73t=1;o.geometry=new THREE.BoxGeometry(.17,.16,.17);o.material=new THREE.MeshStandardMaterial({color:col('#1f5fa8'),roughness:.45});o.position.y+=.03;o.rotation.y=Math.atan2(H.tee.dx,H.tee.dz)}})}catch(e){}}}
+// "Random" weather now favours bright daytime conditions (dark/foggy ones still appear, just less often)
+{const k=startRound;startRound=function(){let back=null;try{if(S.wx==='random'&&!S.daily){back='random';const D=['sunny','sunny','morning','afternoon','golden','noon','sunny','afternoon'],O=['overcast','rain','sunset','windy','dew','mist','fog','twilight'];S.wx=Math.random()<.75?D[Math.floor(Math.random()*D.length)]:O[Math.floor(Math.random()*O.length)];if(!WX[S.wx])S.wx='sunny'}}catch(e){}
+ const r=k.apply(this,arguments);if(back)S.wx=back;return r}}
+try{TREEDEF.pine.cc=['#3d6432','#456e38','#36592e','#4b763c'];TREEDEF.oak.cc=['#517f35','#5c8a3a','#477630','#66923f'];TREEDEF.cypress.cc=['#325734','#3a613a']}catch(e){}
 
 // p74: Golfer model upgrade: smooth anatomical limbs and torso, real shoes, face detail, collar, better skin and fabric shading.
 // Keeps the same rig (groups) and child order so swing animation, wardrobe and outfits keep working.
