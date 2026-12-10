@@ -50,7 +50,7 @@ function dayKey(d){return d.toLocaleDateString('en-CA',{timeZone:'America/New_Yo
 function fmtDur(s){s=Math.round(s);if(s<60)return s+'s';const m=Math.round(s/60);if(m<60)return m+'m';const h=Math.floor(m/60);return h+'h '+(m%60)+'m'}
 function lastDays(n){const out=[],now=new Date();for(let i=n-1;i>=0;i--){out.push(dayKey(new Date(now.getTime()-i*86400000)))}return out}
 function svgBars(el,days,vals,fmt){const W=el.clientWidth||480,H=el.clientHeight||200,pl=34,pb=22,pt=8,pr=6,iw=W-pl-pr,ih=H-pt-pb,max=Math.max(1,...vals),n=vals.length,bw=Math.max(2,iw/n-2);
- const nice=(()=>{const p=Math.pow(10,Math.floor(Math.log10(max)));for(const m of[1,2,2.5,5,10])if(m*p>=max)return m*p;return 10*p})();
+ const nice=(()=>{const p=Math.pow(10,Math.floor(Math.log10(max)));for(const m of[1,2,2.5,5,10])if(m*p>=max)return Math.max(4,m*p);return 10*p})();
  let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
  for(let g=0;g<=4;g++){const y=pt+ih-ih*g/4;s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.08)"/><text x="${pl-6}" y="${y+4}" fill="#a9b5a8" font-size="10" text-anchor="end">${fmt(nice*g/4,1)}</text>`}
  vals.forEach((v,i)=>{const h=ih*v/nice,x=pl+i*(iw/n)+1,y=pt+ih-h;if(h>0)s+=`<path d="M${x},${pt+ih} V${y+Math.min(4,h)} Q${x},${y} ${x+Math.min(4,bw/2)},${y} H${x+bw-Math.min(4,bw/2)} Q${x+bw},${y} ${x+bw},${y+Math.min(4,h)} V${pt+ih} Z" fill="#e8c35a"/>`;
