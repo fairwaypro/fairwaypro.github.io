@@ -3113,7 +3113,7 @@ function olReset(){try{for(const k in OL.conns)OL.conns[k].close()}catch(e){}try
 function olMine(){const me=OL.me;if(!me)return null;const q=S.players&&S.players[0],n=S.holes?S.holes.length:0;const sc=[];if(q&&S.online)for(let i=0;i<n;i++)sc.push(q.scores[i]!=null?q.scores[i]:null);return{pid:me.pid,name:me.name,scores:sc,done:OL.fin?1:0}}
 function olState(){return{t:'sync',order:OL.order,pl:OL.order.map(id=>OL.pl[id]).filter(Boolean),cfg:OL.cfg,go:OL.go}}
 function olBroadcast(){if(OL.role!=='host')return;const m=olState();for(const k in OL.conns){try{OL.conns[k].send(m)}catch(e){}}olRender()}
-function olApply(m){if(!m||m.t!=='sync'||!Array.isArray(m.pl))return;OL.order=m.pl.slice(0,8).map(p=>String(p.pid||'').slice(0,16));OL.pl={};for(const p of m.pl.slice(0,8)){const c=olClean(p);OL.pl[c.pid]=c}const c=m.cfg||{};OL.cfg={ci:Math.max(0,Math.min(NC-1,+c.ci||0)),len:['3','9f','9b','18'].includes(c.len)?c.len:'9f',fmt:['stroke','match','skins','best'].includes(c.fmt)?c.fmt:'stroke'};
+function olApply(m){if(!m||m.t!=='sync'||!Array.isArray(m.pl))return;OL.order=m.pl.slice(0,8).map(p=>String(p.pid||'').slice(0,16));OL.pl={};for(const p of m.pl.slice(0,8)){const c=olClean(p);OL.pl[c.pid]=c}const c=m.cfg||{};OL.cfg={ci:Math.max(0,Math.min(NC-1,+c.ci||0)),len:['3','9f','9b','18'].includes(c.len)?c.len:'9f',fmt:OLFMT.some(x=>x[0]===c.fmt)?c.fmt:'stroke'};
  const was=OL.go;OL.go=m.go?1:0;if(OL.go&&!was)olStart();olRender()}
 function olPeerSetup(){OL.me={pid:olPid(),name:olName()}}
 async function olHost(){
@@ -3144,7 +3144,7 @@ async function olJoin(code){
  setTimeout(()=>fail('Could not reach that room. Try again.'),12000);
  pr.on('open',()=>{const c=pr.connect('fwp-'+code,{reliable:true});
   c.on('open',()=>{opened=1;OL.on=1;OL.role='guest';OL.code=code;OL.hc=c;c.send({t:'hello',pid:OL.me.pid,name:OL.me.name});OL.tk=setInterval(olTick,1000);olLobby()});
-  c.on('data',d=>{if(d&&d.t==='sync')olApply(d);else if(d&&(d.t==='busy'||d.t==='full')){olReset();OL.err=d.t==='busy'?'That round has already started.':'That room is full (4 players).';olMenu()}});
+  c.on('data',d=>{if(d&&d.t==='sync')olApply(d);else if(d&&d.t==='scrres')k66Res(d);else if(d&&(d.t==='busy'||d.t==='full')){olReset();OL.err=d.t==='busy'?'That round has already started.':'That room is full (4 players).';olMenu()}});
   c.on('close',()=>{if(OL.on&&OL.role==='guest'){toast('The host left the room',3000);if(!S.online)olReset(),olMenu();else{OL.hc=null}}});c.on('error',()=>fail('Connection failed.'))})}
 function olTick(){if(!OL.on)return;const m=olMine();
  if(OL.role==='host'){if(m&&S.online){const p=olClean(m);OL.pl[p.pid]=Object.assign(OL.pl[p.pid]||{},p)}olBroadcast()}
@@ -5694,6 +5694,106 @@ K25.hubs.prog=['Quests and matches','Daily goals and head to head play',[['k53q'
 {const k=k24Open;k24Open=function(){k.apply(this,arguments);try{const h=M.querySelector('.hdr');if(h&&!M.querySelector('.k65q'))h.insertAdjacentHTML('afterend','<button class="k65q" data-pk="k53m"><b>1v1 match</b><span>Nine holes head to head against a computer golfer</span><i>›</i></button>')}catch(e){}}}
 (function(){const st=document.createElement('style');st.textContent=`.k65q{display:flex;align-items:center;gap:12px;width:100%;margin:8px 0;padding:14px 18px;border-radius:16px;border:0;cursor:pointer;color:#fff;text-align:left;background:linear-gradient(110deg,#17323f,#1f4a5a);box-shadow:inset 0 0 0 1px rgba(120,220,255,.35)}.k65q b{font-size:20px;letter-spacing:.08em;text-transform:uppercase}.k65q span{flex:1;opacity:.8;font-size:14px}.k65q i{font-style:normal;font-size:24px}
 #menu.lk .hdr h2{display:none}`;document.head.appendChild(st)})();
+
+// p66: Play online redesigned like the Quick round setup; new formats (Stableford, Nassau, Scramble)
+OLFMT.length=0;
+OLFMT.push(['stroke','Stroke play','Lowest total score wins.','⛳',1,4],['match','Match play','Win holes head to head. The most holes wins.','⚔️',2,2],['skins','Skins','Win a hole outright to win its skin. Ties carry over.','💰',2,4],
+ ['stable','Stableford','Points for every hole. Double bogey 0, bogey 1, par 2, birdie 3, eagle 4. Most points wins.','🎯',1,4],['nassau','Nassau','Three matches in one: front half, back half and overall.','🏁',2,2],
+ ['best','Team best ball','Two teams. Everyone plays their own ball and the better score of each team counts.','🤝',2,4],
+ ['scr1','Scramble, one team','Everyone hits, you all play from the best shot, and the team posts one score.','🌀',2,4],['scr2','Scramble, two teams','Two teams of up to two. Each team plays from its own best shot.','🔁',3,4]);
+const K66={buf:{},pend:{},f:0,go:0,repKey:'',wait:0};
+const k66Fmt=()=>OLFMT.find(x=>x[0]===OL.cfg.fmt)||OLFMT[0];
+const k66Scr=()=>OL.cfg.fmt==='scr1'||OL.cfg.fmt==='scr2';
+function k66Eff(){const n=OL.order.length,f=k66Fmt();return(n<f[4]||n>f[5])?'stroke':f[0]}
+function k66Team(i){return OL.cfg.fmt==='scr1'?0:i%2}
+function k66Members(t){return OL.order.filter((id,i)=>k66Team(i)===t)}
+olFmtNote=function(){const n=OL.order.length,f=k66Fmt();if(n>=f[4]&&n<=f[5])return'';return n<f[4]?`${f[1]} needs at least ${f[4]} player${f[4]>1?'s':''}. With ${n} it is scored as stroke play.`:`${f[1]} allows up to ${f[5]} players, so it is scored as stroke play.`};
+// ---------- standings ----------
+olStand=function(){const c=OL.cfg,L=OL.order.map(id=>OL.pl[id]).filter(Boolean),pars=olHoles(c.len).map(h=>COURSES[c.ci].pars[h]);let f=k66Eff();
+ const tp=p=>{let t=0,th=0;pars.forEach((pr,i)=>{if(p.scores[i]!=null){t+=p.scores[i]-pr;th++}});return{t,th}};const rows=[];let head='';
+ if(f==='stroke'){L.map(p=>({p,...tp(p)})).sort((a,b)=>a.t-b.t||b.th-a.th).forEach((r,i)=>rows.push([`${i+1}. ${r.p.name}${r.p.done?' ✓':''}`,`${fmtPar(r.t)} · thru ${r.th}`]));head='Stroke play'}
+ else if(f==='match'){const[a,b]=L;let wa=0,wb=0,th=0;pars.forEach((pr,i)=>{if(a.scores[i]!=null&&b.scores[i]!=null){th++;if(a.scores[i]<b.scores[i])wa++;else if(b.scores[i]<a.scores[i])wb++}});const d=wa-wb;
+  rows.push([a.name,d>0?`${d} up`:d<0?'down':'all square']);rows.push([b.name,d<0?`${-d} up`:d>0?'down':'all square']);rows.push(['Holes played together',String(th)]);head='Match play'}
+ else if(f==='skins'){const sk={};L.forEach(p=>sk[p.pid]=0);let carry=0,cnt=0;pars.forEach((pr,i)=>{if(L.every(p=>p.scores[i]!=null)){cnt++;const m=Math.min(...L.map(p=>p.scores[i])),w=L.filter(p=>p.scores[i]===m);if(w.length===1){sk[w[0].pid]+=1+carry;carry=0}else carry++}});
+  L.map(p=>({p,s:sk[p.pid]})).sort((a,b)=>b.s-a.s).forEach(r=>rows.push([r.p.name,`${r.s} skin${r.s===1?'':'s'}`]));rows.push(['Holes counted',String(cnt)+(carry?` · ${carry} carried`:'')]);head='Skins'}
+ else if(f==='stable'){const pt=(s,pr)=>{const d=s-pr;return d<=-3?5:d===-2?4:d===-1?3:d===0?2:d===1?1:0};
+  L.map(p=>{let t=0,th=0;pars.forEach((pr,i)=>{if(p.scores[i]!=null){t+=pt(p.scores[i],pr);th++}});return{p,t,th}}).sort((a,b)=>b.t-a.t||b.th-a.th).forEach((r,i)=>rows.push([`${i+1}. ${r.p.name}${r.p.done?' ✓':''}`,`${r.t} pts · thru ${r.th}`]));head='Stableford'}
+ else if(f==='nassau'){const[a,b]=L,n=pars.length,h=Math.ceil(n/2),seg=(x,y)=>{let wa=0,wb=0;for(let i=x;i<y;i++)if(a.scores[i]!=null&&b.scores[i]!=null){if(a.scores[i]<b.scores[i])wa++;else if(b.scores[i]<a.scores[i])wb++}return wa-wb},fm=d=>d>0?`${a.name} ${d} up`:d<0?`${b.name} ${-d} up`:'All square';
+  rows.push(['Front half',fm(seg(0,h))]);rows.push(['Back half',n>h?fm(seg(h,n)):'–']);rows.push(['Overall',fm(seg(0,n))]);head='Nassau'}
+ else if(f==='scr1'||f==='scr2'){const T=[[],[]];L.forEach((p,i)=>T[k66Team(i)].push(p));T.forEach((m,i)=>{if(!m.length)return;let t=0,th=0;pars.forEach((pr,j)=>{const v=m.map(p=>p.scores[j]).filter(x=>x!=null);if(v.length){t+=v[0]-pr;th++}});rows.push([`${f==='scr1'?'Team':'Team '+'AB'[i]}: ${m.map(p=>p.name).join(' & ')}`,`${fmtPar(t)} · thru ${th}`])});head='Scramble'}
+ else{const T=[[],[]];L.forEach((p,i)=>T[i%2].push(p));const tt=T.map(m=>{let t=0,th=0;pars.forEach((pr,i)=>{const v=m.map(p=>p.scores[i]).filter(x=>x!=null);if(v.length&&T.every(mm=>mm.some(p=>p.scores[i]!=null))){t+=Math.min(...v)-pr;th++}});return{m,t,th}});
+  tt.forEach((x,i)=>rows.push([`Team ${'AB'[i]}: ${x.m.map(p=>p.name).join(' & ')||'–'}`,`${fmtPar(x.t)} · thru ${x.th}`]));head='Team best ball'}
+ return{head,rows}};
+// ---------- scramble: shots are shared inside a team ----------
+const k66Fin=n=>Number.isFinite(n)?n:0;
+function k66Wait(on,txt){let e=document.getElementById('k66w');if(!on){if(e)e.hidden=true;K66.wait=0;return}if(!e){e=document.createElement('div');e.id='k66w';e.style.cssText='position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:35;background:rgba(10,20,14,.92);color:#fff;border:1px solid rgba(255,214,102,.6);border-radius:14px;padding:10px 18px;font-size:16px;letter-spacing:.06em;text-transform:uppercase;pointer-events:none';document.body.appendChild(e)}e.hidden=false;e.textContent=txt;K66.wait=1}
+function k66Mine(){const i=OL.order.indexOf(OL.me.pid);return i<0?-1:k66Team(i)}
+function k66Send(m){if(OL.role==='host')k66Host(OL.me.pid,m);else if(OL.hc){try{OL.hc.send(m)}catch(e){}}}
+function k66Report(h){const p=cur(),b=ball.position;K66.repKey=S.k+':'+p.strokes;
+ const m={t:'scr',pid:OL.me.pid,k:S.k,f:K66.f,n:p.strokes,x:b.x,z:b.z,d:Math.hypot(H.pin.x-b.x,H.pin.z-b.z),h:h?1:0};if(!h){S.phase='wait';S.vel.set(0,0,0)}k66Wait(1,h?'Hole out. Waiting for your team':'Shot recorded. Waiting for your team');k66Send(m);
+ clearTimeout(K66.fb);if(h)K66.fb=setTimeout(()=>{if(K66.wait&&S.online)k66Res({k:m.k,f:m.f,n:m.n,done:1,team:k66Mine(),local:1})},9000)}
+{const k=prepareShot;prepareShot=function(){try{if(S.online&&OL.on&&k66Scr()&&!K66.go&&S.players&&S.players[0]&&S.holes&&H&&!H.range){const p=cur();if(p&&p.strokes>0&&!p.done&&K66.repKey!==S.k+':'+p.strokes&&k66Mine()>=0){return k66Report(0)}}}catch(e){console.error('k66',e)}return k.apply(this,arguments)}}
+{const k=holed;holed=function(){const r=k.apply(this,arguments);try{if(S.online&&OL.on&&k66Scr()&&k66Mine()>=0){const p=cur();K66.repKey=S.k+':'+p.strokes;k66Report(1)}}catch(e){}return r}}
+{const k=pickUp;pickUp=function(p){const r=k.apply(this,arguments);try{if(S.online&&OL.on&&k66Scr()&&k66Mine()>=0){p.strokes=H.par+5;K66.repKey='';const b=ball.position;K66.repKey=S.k+':'+p.strokes;S.rid++;k66Report(1)}}catch(e){}return r}}
+// the host collects each team's shot results and picks the best
+function k66Host(pid,d){try{const i=OL.order.indexOf(pid);if(i<0||!d||d.t!=='scr')return;const team=k66Team(i),key=team+'|'+(+d.k)+'|'+(+d.f);const B=K66.buf[key]||(K66.buf[key]={team,k:+d.k,f:+d.f,reps:{},t0:Date.now(),done:0});if(B.done)return;
+ B.reps[pid]={n:Math.max(1,Math.min(40,k66Fin(+d.n))),x:k66Fin(+d.x),z:k66Fin(+d.z),d:Math.max(0,k66Fin(+d.d)),h:d.h?1:0};k66Decide(key)}catch(e){console.error(e)}}
+function k66Decide(key,force){const B=K66.buf[key];if(!B||B.done)return;const mem=k66Members(B.team),reps=Object.values(B.reps),holed=reps.filter(r=>r.h);
+ if(!holed.length&&!force&&Object.keys(B.reps).filter(id=>mem.includes(id)).length<mem.length)return;if(!reps.length)return;B.done=1;let best;
+ if(holed.length)best=holed.sort((a,b)=>a.n-b.n)[0];else{const mn=Math.min(...reps.map(r=>r.n));best=reps.filter(r=>r.n===mn).sort((a,b)=>a.d-b.d)[0]}
+ const res={t:'scrres',team:B.team,k:B.k,f:B.f,n:best.n,x:best.x,z:best.z,done:best.h?1:0};for(const id in OL.conns){try{OL.conns[id].send(res)}catch(e){}}k66Res(res);setTimeout(()=>{delete K66.buf[key]},60000)}
+function k66Res(d){try{if(!d||d.t!=='scrres'&&!d.local)return;if(!OL.on||!k66Scr()||!S.online)return;if(!d.local&&+d.team!==k66Mine())return;
+ const p=S.players&&S.players[0];if(!p)return;
+ if(+d.k!==S.k||S.phase==='menu'){if(+d.k>S.k)K66.pend[d.team+'|'+d.k]=d;return}
+ if(p.done&&p.scores[S.k]!=null&&d.done&&p.scores[S.k]===+d.n)return;
+ clearTimeout(K66.fb);k66Wait(0);S.rid++;S.vel.set(0,0,0);p.strokes=+d.n;K66.f=+d.n;
+ if(d.done){p.scores[S.k]=+d.n;p.done=true;K66.repKey='';const dd=p.strokes-H.par;banner(p.strokes===1?'Hole in One!':(SCN[dd]||`+${dd}`),`Team · ${p.strokes} stroke${p.strokes>1?'s':''}`);S.phase='wait';later(nextTurn,2400);return}
+ p.pos={x:+d.x,z:+d.z};ball.position.set(+d.x,probe(H,+d.x,+d.z).h,+d.z);toast('Your team plays from the best shot',2200);K66.go=1;try{prepareShot();snapCam()}finally{K66.go=0}}catch(e){console.error('k66Res',e)}}
+// a new hole starts: reset the team count and apply any result that arrived early
+{const k=nextTurn;nextTurn=function(first){if(first===true&&S.online&&k66Scr()){K66.f=0;K66.repKey='';k66Wait(0);const pd=K66.pend[k66Mine()+'|'+S.k];if(pd){delete K66.pend[k66Mine()+'|'+S.k];setTimeout(()=>k66Res(pd),400)}}return k.apply(this,arguments)}}
+{const k=olHostMsg;olHostMsg=function(c,d,sp){if(d&&d.t==='scr'){const id=Object.keys(OL.conns).find(x=>OL.conns[x]===c);if(id)k66Host(id,d);return}return k.apply(this,arguments)}}
+{const k=olTick;olTick=function(){k.apply(this,arguments);try{if(OL.role==='host')for(const key in K66.buf){const B=K66.buf[key];if(!B.done&&Date.now()-B.t0>45000)k66Decide(key,1)}}catch(e){}}}
+{const k=olReset;olReset=function(){k.apply(this,arguments);K66.buf={};K66.pend={};K66.f=0;K66.repKey='';try{k66Wait(0)}catch(e){}}}
+// ---------- lobby, styled like the Quick round setup ----------
+const K66C=['#5ec2ff','#ffd24a','#ff8fb1','#8be28b'];
+function k66Course(ci){const c=COURSES[ci];if(!c)return'';let h='';try{h=k57Panel(ci)}catch(e){}return h||`<div class="card"><b>${esc(c.name)}</b><div class="sm">${esc(c.loc||'')} · Par ${c.par}</div></div>`}
+function k66Players(){const host=OL.role==='host',f=k66Eff(),team=(f==='best'||f==='scr2')?i=>'AB'[i%2]:f==='scr1'?()=>'Team':null;
+ return Array.from({length:4},(_,i)=>{const id=OL.order[i],p=id&&OL.pl[id];if(!p)return`<div class="k66p e"><i>+</i><div><b>Waiting for a player</b><span>Share the room code</span></div></div>`;
+  const me=p.pid===OL.me.pid,hs=i===0;return`<div class="k66p" style="--pc:${K66C[i]}"><i>${esc((p.name||'?')[0].toUpperCase())}</i><div><b>${esc(p.name)}</b><span>${[hs?'Host':'',me?'You':'',team?(f==='scr1'?'Same team':'Team '+team(i)):''].filter(Boolean).join(' · ')||'Player'}</span></div></div>`}).join('')}
+function k66Cards(){const n=OL.order.length;return OLFMT.map(f=>{const ok=n>=f[4]&&n<=f[5],pl=f[4]===f[5]?`${f[4]} players`:`${f[4]} to ${f[5]} players`;return`<button class="k66f${OL.cfg.fmt===f[0]?' on':''}${ok?'':' off'}" data-pk="ol:fmt:${f[0]}"><span class="ic">${f[3]}</span><b>${f[1]}</b><p>${f[2]}</p><em>${pl}</em></button>`}).join('')}
+olRender=(()=>{const k0=olRender;return function(){if(!OL.on)return;if(S.online)return k0.apply(this,arguments);if(!M||M.hidden)return;const L=M.querySelector('#ollobby');if(!L)return;const host=OL.role==='host';
+ if(!L.dataset.b||L.dataset.b!==String(host)){L.dataset.b=String(host);
+  L.innerHTML=`<div class="k66code"><span>Room code</span><b id="k66c"></b><small>Share this code. Friends choose Play online, then type it in to join.</small><button id="k66cp" class="k66cb" type="button">Copy code</button></div>
+  <h3>Players <span id="k66n"></span></h3><div class="k66pls" id="k66pl"></div>
+  <h3>Game format</h3><div class="k66fs" id="k66fs"></div><div class="sm" id="k66note"></div>
+  <h3>Course</h3>${host?courseCards(OL.cfg.ci):`<div id="k66gc"></div>`}
+  <h3>Holes</h3>${host?`<div class="seg" id="k66len">${OLLEN.map(([k,l])=>`<button data-pk="ol:len:${k}">${l}</button>`).join('')}</div>`:`<div class="seg" id="k66len"></div>`}
+  <div class="k45sum" id="k66sum"></div>${host?`<button class="go" data-pk="ol:start">Tee off</button>`:`<div class="k66wt">Waiting for the host to start the round…</div>`}`;
+  const cp=L.querySelector('#k66cp');if(cp)cp.onclick=()=>{try{navigator.clipboard.writeText(OL.code);cp.textContent='Copied'}catch(e){cp.textContent='Code: '+OL.code}setTimeout(()=>cp.textContent='Copy code',1800)}}
+ L.querySelector('#k66c').textContent=OL.code;L.querySelector('#k66n').textContent=`(${OL.order.length}/4)`;L.querySelector('#k66pl').innerHTML=k66Players();L.querySelector('#k66fs').innerHTML=k66Cards();L.querySelector('#k66note').textContent=olFmtNote();
+ const len=L.querySelector('#k66len');if(host)len.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',OLLEN[i][0]===OL.cfg.len));else len.innerHTML=`<button class="on">${OLLEN.find(x=>x[0]===OL.cfg.len)[1]}</button>`;
+ const gc=L.querySelector('#k66gc');if(gc&&gc.dataset.ci!==String(OL.cfg.ci)){gc.dataset.ci=String(OL.cfg.ci);gc.innerHTML=k66Course(OL.cfg.ci)}
+ if(host){L.querySelectorAll('.cc').forEach(b=>b.classList.toggle('sel',+b.dataset.ci===OL.cfg.ci))}
+ L.querySelector('#k66sum').innerHTML=`<b>${esc(COURSES[OL.cfg.ci].name)}</b> · ${OLLEN.find(x=>x[0]===OL.cfg.len)[1]} · ${esc(k66Fmt()[1])}`}})();
+// choosing a course in the lobby sets the room's course; the course panel follows any selection
+M.addEventListener('click',e=>{const t=e.target.closest('.cc');if(!t||t.dataset.ci==null)return;const ci=+t.dataset.ci;
+ if(OL.on&&OL.role==='host'&&t.closest('#ollobby')){OL.cfg.ci=ci;olBroadcast()}
+ try{const d=M.querySelector('.k57d');if(d){const h=k57Panel(ci);if(h){const tmp=document.createElement('div');tmp.innerHTML=h;d.replaceWith(tmp.firstElementChild)}}}catch(x){}});
+olLobby=function(){openMenu(`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Play online</h2></div><div id="ollobby"></div>`);olRender()};
+(function(){const st=document.createElement('style');st.textContent=`
+.k66code{position:relative;display:flex;flex-direction:column;gap:2px;padding:20px 24px;margin:6px 0 4px;border-radius:20px;background:linear-gradient(120deg,#14243a,#1d3f5c 60%,#2a6a7a);box-shadow:0 12px 34px rgba(0,0,0,.4),inset 0 0 0 1px rgba(140,220,255,.35)}
+.k66code span{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:#9ad7ff}.k66code b{font-size:clamp(48px,9vw,76px);letter-spacing:.22em;line-height:1;color:#fff}.k66code small{opacity:.8;font-size:15px;max-width:70%}
+.k66cb{position:absolute;right:20px;top:20px;padding:10px 16px;border-radius:12px;border:0;background:#fff;color:#10243a;font-size:15px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.k66pls{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.k66p{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));box-shadow:inset 0 0 0 1.5px var(--pc,#456)}
+.k66p i{flex:0 0 44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;font-weight:700;background:var(--pc,#456);color:#10151c}
+.k66p b{display:block;font-size:18px}.k66p span{font-size:13px;opacity:.75;text-transform:uppercase;letter-spacing:.1em}.k66p.e{opacity:.5;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18);border:0;background:transparent}.k66p.e i{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3)}
+.k66fs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.k66f{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px 16px;border-radius:18px;border:0;cursor:pointer;text-align:left;color:#fff;background:linear-gradient(165deg,rgba(255,255,255,.08),rgba(255,255,255,.02));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14);transition:transform .12s}
+.k66f:hover{transform:translateY(-2px)}.k66f .ic{font-size:26px}.k66f b{font-size:20px;letter-spacing:.06em;text-transform:uppercase}.k66f p{text-transform:none!important;letter-spacing:.01em!important;margin:0;font-size:14px;opacity:.78;line-height:1.35}.k66f em{margin-top:auto;font-style:normal;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#ffd24a}
+.k66f.on{background:linear-gradient(165deg,rgba(255,214,102,.28),rgba(255,214,102,.08));box-shadow:inset 0 0 0 2px #ffd24a,0 8px 24px rgba(255,214,102,.18)}.k66f.off{opacity:.5}
+.k66wt{margin-top:18px;padding:16px;text-align:center;border-radius:16px;background:rgba(255,255,255,.06);font-size:18px;letter-spacing:.06em;text-transform:uppercase}
+#ollobby .go{margin-top:18px}`;document.head.appendChild(st)})();
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
