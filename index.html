@@ -6229,6 +6229,8 @@ function k73Env(){try{const top=skyU.top.value,hor=skyU.hor.value,mk=(side)=>{co
  x.putImageData(d,0,0);cloudTex.needsUpdate=true}catch(e){}})();
 // flower beds: small leafy bushes with blossoms instead of solid lumps
 {const k=k73Polish;k73Polish=function(){k();try{const T=k73Tex();holeG.children.forEach(o=>{if(o.isInstancedMesh&&!o.k73f&&o.geometry&&o.geometry.type==='IcosahedronGeometry'&&o.geometry.parameters&&o.geometry.parameters.radius<.3&&o.geometry.parameters.detail===0){o.k73f=1;const g=k73Geo('bush').clone();g.scale(.2,.2,.2);o.geometry=g;o.material.flatShading=false;o.material.map=T.leaf;o.material.needsUpdate=true}})}catch(e){}}}
+// tee markers: tournament style blocks instead of plain balls
+{const k=k73Polish;k73Polish=function(){k();try{if(H&&!H.range)holeG.children.forEach(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.geometry&&o.geometry.type==='SphereGeometry'&&o.geometry.parameters&&Math.abs(o.geometry.parameters.radius-.1)<.001&&!o.k73t){o.k73t=1;o.geometry=new THREE.BoxGeometry(.17,.16,.17);o.material=new THREE.MeshStandardMaterial({color:col('#1f5fa8'),roughness:.45});o.position.y+=.03;o.rotation.y=Math.atan2(H.tee.dx,H.tee.dz)}})}catch(e){}}}
 
 // p74: Golfer model upgrade: smooth anatomical limbs and torso, real shoes, face detail, collar, better skin and fabric shading.
 // Keeps the same rig (groups) and child order so swing animation, wardrobe and outfits keep working.
@@ -6267,8 +6269,7 @@ function k74Up(){try{if(typeof GR==='undefined'||!GR||!golfer)return;const torso
  // arms: tapered sleeves and forearms, elbows, second hand
  GR.sw.children.forEach(arm=>{if(!arm.isGroup||arm.k74)return;arm.k74=1;const sl=meshAt(arm,0),fa=meshAt(arm,1);
   if(sl){sl.geometry.dispose();sl.geometry=k74Lathe([[0,.1],[.08,.1],[.079,.02],[.072,-.08],[.074,-.1],[0,-.1]],18)}
-  if(fa){fa.geometry.dispose();fa.geometry=k74Lathe([[0,.3],[.062,.3],[.06,.2],[.054,.06],[.05,.02],[.052,-.04],[.042,-.24],[.036,-.3],[0,-.3]],16);fa.material.roughness=.55;
-   const el=new THREE.Mesh(new THREE.SphereGeometry(.044,14,10),fa.material);el.position.set(0,-.3,0);el.castShadow=true;arm.add(el)}});
+  if(fa){fa.geometry.dispose();fa.geometry=k74Lathe([[0,.3],[.05,.3],[.058,.24],[.06,.16],[.052,.06],[.045,.01],[.048,-.04],[.052,-.1],[.044,-.2],[.034,-.28],[.032,-.3],[0,-.3]],18);fa.material.roughness=.55}});
 }catch(e){console.warn('k74',e)}}
 {const k=buildGolfer;buildGolfer=function(){const r=k.apply(this,arguments);k74Up();try{if(typeof k51Apply==='function'){}}catch(e){}return r}}
 try{k74Up()}catch(e){}
@@ -6285,6 +6286,30 @@ function k75Cull(){try{if(typeof K52==='undefined'||!K52.world||!K52.world.visib
    geo.setIndex(out)}})})}catch(e){console.warn('k75',e)}}
 {const k=build3D;build3D=function(){const r=k.apply(this,arguments);K75.key='';try{k75Cull()}catch(e){}return r}}
 setInterval(k75Cull,600);
+
+// p76: Close-up grass. Real blades of grass are drawn around the ball and golfer (fairway, tee, rough and deep rough),
+// so the camera view behind the ball looks like real turf instead of a flat painted surface. Rebuilt for every shot.
+const K76={im:null,n:0};
+function k76Geo(){const g=new THREE.BufferGeometry(),P=[],C=[];
+ // two crossed blades, each a thin tapered triangle pair; colour darker at the root
+ let sd=7;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+ for(let k=0;k<9;k++){const ox=(rn()-.5)*.12,oz=(rn()-.5)*.12,a=rn()*6.283,c=Math.cos(a),s=Math.sin(a),w=.006+rn()*.005,h=.6+rn()*.5,lx=(rn()-.5)*.05,lz=(rn()-.5)*.05;
+  P.push(ox-w*c,0,oz-w*s, ox+w*c,0,oz+w*s, ox+lx,h,oz+lz);C.push(.5,.5,.5,.5,.5,.5,1.1,1.1,1.1)}
+ g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();
+ // normals pointing up look best for grass lit from above
+ const N=g.attributes.normal;for(let i=0;i<N.count;i++)N.setXYZ(i,0,1,0);return g}
+function k76Build(){try{if(!H||H.range||!holeG)return;if(K76.im&&K76.im.parent)K76.im.parent.remove(K76.im);
+ const NMAX=Q>1?6500:3200;if(!K76.geo)K76.geo=k76Geo();if(!K76.mat)K76.mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide});
+ const im=new THREE.InstancedMesh(K76.geo,K76.mat,NMAX);im.frustumCulled=false;im.receiveShadow=true;K76.im=im;holeG.add(im);
+ const b=ball.position,th=H.th,R=mulberry(((b.x*73)|0)^((b.z*91)|0)^H.seed),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new V3(),p=new V3(),c=new THREE.Color(),eu=new THREE.Euler();
+ const fwd=typeof S.aim==='number'?S.aim:0,fx=Math.sin(fwd),fz=Math.cos(fwd);
+ const tone={[ROUGH]:[th.rough,.085,.05],[HEAVY]:[th.heavy,.2,.12]};
+ let n=0;for(let i=0;i<NMAX*2&&n<NMAX;i++){// denser close to the ball and in front of the camera
+  const r=Math.pow(R(),1.2)*12,a=R()*6.283,x=b.x+Math.cos(a)*r-fx*2.5,z=b.z+Math.sin(a)*r-fz*2.5;if(Math.hypot(x-b.x,z-b.z)<.06)continue;
+  const pr=probe(H,x,z),t=tone[pr.s];if(!t)continue;if(r>8&&R()<(r-8)/4)continue;const hh=t[1]+R()*t[2];c.copy(col(t[0])).multiplyScalar(.8+R()*.4);
+  q.setFromEuler(eu.set((R()-.5)*.5,R()*6.283,(R()-.5)*.5));p.set(x,pr.h-.004,z);s.set(1,hh,1);im.setMatrixAt(n,m4.compose(p,q,s));im.setColorAt(n,c);n++}
+ im.count=n;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;K76.n=n}catch(e){console.warn('k76',e)}}
+{const k=prepareShot;prepareShot=function(){const r=k.apply(this,arguments);try{k76Build()}catch(e){}return r}}
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
