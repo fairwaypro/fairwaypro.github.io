@@ -13746,6 +13746,23 @@ function k91At(H,x,z){const K=H.k91;if(!K||!K.D)return 0;const fx=(x-K.x0)/K.c,f
 // Turn them off once for everyone (players can still turn them back on in Game options > Graphics).
 try{if(!LS.get('fp_k92m',0)){LS.set('fp_k92m',1);if(+O2.k90u===1)o2set('k90u',0)}}catch(e){}
 
+// p93: anonymous play stats for the owner's stats page (fairwaypro.github.io/stats.html).
+// Only on the real site. Per day and per random Player ID (no names, nothing personal): visits, active seconds, rounds
+// finished, device type, last seen. Active time only counts while the tab is visible and someone has touched/clicked/typed
+// in the last 2 minutes, so a game left open in the background doesn't pile up hours.
+const K93={on:/(^|\.)fairwaypro\.github\.io$/.test(location.hostname),acc:0,last:performance.now(),act:Date.now(),started:0};
+function k93Day(){try{return new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'})}catch(e){return new Date().toISOString().slice(0,10)}}
+function k93Dev(){const t=('ontouchstart' in window)||navigator.maxTouchPoints>0,m=Math.min(screen.width,screen.height);return t?(m<600?'phone':'tablet'):'computer'}
+function k93Send(body){if(!K93.on)return;try{fetch(`${TLDB}/stats/d/${k93Day()}/${olPid()}.json`,{method:'PATCH',body:JSON.stringify(body),keepalive:true}).catch(()=>{})}catch(e){}}
+function k93Flush(min){const s=Math.floor(K93.acc);if(s<min)return;K93.acc-=s;k93Send({s:{'.sv':{increment:s}},l:{'.sv':'timestamp'}})}
+if(K93.on){
+ for(const ev of['pointerdown','keydown','wheel','touchstart'])addEventListener(ev,()=>{K93.act=Date.now()},{passive:true,capture:true});
+ setTimeout(()=>{K93.started=1;k93Send({v:{'.sv':{increment:1}},dev:k93Dev(),l:{'.sv':'timestamp'}})},3000);
+ setInterval(()=>{const now=performance.now(),dt=(now-K93.last)/1000;K93.last=now;if(!document.hidden&&Date.now()-K93.act<120000)K93.acc+=Math.min(dt,6);if(K93.acc>=60)k93Flush(60)},5000);
+ addEventListener('visibilitychange',()=>{if(document.hidden)k93Flush(5)});addEventListener('pagehide',()=>k93Flush(5));
+ {const k=endRound;endRound=function(){const r=k.apply(this,arguments);try{if(S.mode!=='range')k93Send({r:{'.sv':{increment:1}}})}catch(e){}return r}}
+}
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
