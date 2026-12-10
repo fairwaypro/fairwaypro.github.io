@@ -10229,6 +10229,40 @@ try{const t=THEMES.myopia;t.heavy='#9c8b5c';t.rough='#5e8838'}catch(e){}
 // background tree line: keep the woods well away from the holes on this course
 {const k=k73Forest;k73Forest=function(){if(H&&H.th===THEMES.myopia){K73.ring=1;try{k()}finally{K73.ring=0}return}return k()}}
 
+// p81: every course checked against satellite imagery of the real course it's modelled on.
+// Thins or reshapes trees by how far they sit outside the fairway edge, and adjusts the off-course colours.
+//  Magnolia Hills (augusta): wide corridors of tall pines, pine straw under them, very few oaks, trees set back.
+//  Cypress Bluff (pebble): open coastal holes; scattered cypress/pines only inland, almost nothing near play.
+//  Heron Marsh (sawgrass): pine/oak woods behind waste areas and water; trees rarely right on the fairway edge, few palms.
+//  Auld Links (standrews): no trees at all - gorse only (already true, unchanged).
+//  Harbor Point (essex): open rocky fescue hill in the middle, woods around the outside.
+//  Highland Meadow (somerset): open meadow front nine (old racecourse), wooded back nine.
+//  Summit Ridge (baltusrol): tree-lined parkland, tree lines between holes but a playable gap at the edge.
+const K81={
+ augusta:{b:[.45,.8,1,1],out:1,oakToPine:.8},
+ pebble:{b:[.25,.55,.8,1],out:.8},
+ sawgrass:{b:[.3,.75,1,1],out:1,palmToPine:.55},
+ essex:{b:[.35,.45,.6,.9],out:.8},
+ somerset:{b:[.4,.7,.9,1],out:.9,front:[.08,.18,.35,.7]},
+ baltusrol:{b:[.65,.9,1,1],out:1}};
+function k81Fit(H){try{if(!H||H.range||H.k81||!H.th)return H;let key=null;for(const k in K81)if(THEMES[k]===H.th){key=k;break}if(!key)return H;H.k81=1;
+ const C=K81[key],R=mulberry((H.seed|0)+8181),band=(key==='somerset'&&H.hi<9)?C.front:C.b;
+ H.trees=H.trees.filter(t=>{if(t.type==='bush')return true;const n=near(H,t.x,t.z),d=n.d-hw(H,n.s);
+  if(n.s<0||n.s>H.len+10)return R()<C.out;
+  return R()<band[d<20?0:d<45?1:d<80?2:3]});
+ for(const t of H.trees){if(C.oakToPine&&t.type==='oak'&&R()<C.oakToPine){t.type='pine';t.h=Math.max(t.h||0,18+R()*10);t.r=t.h*.24;treeShape(t)}
+  else if(C.palmToPine&&t.type==='palm'&&R()<C.palmToPine){t.type='pine';t.h=Math.max(t.h||0,15+R()*8);t.r=t.h*.24;treeShape(t)}}
+ }catch(e){}return H}
+{const k=genHole;genHole=function(){return k81Fit(k.apply(this,arguments))}}
+// pine straw under the Magnolia Hills-style pines; tan fescue on the open Essex and Somerset meadows
+try{THEMES.augusta.heavy='#7a6440'}catch(e){}
+try{THEMES.essex.heavy='#8d8758'}catch(e){}
+try{THEMES.somerset.heavy='#908a5c'}catch(e){}
+// background woods: the open courses keep them out on the perimeter
+{const k=k73Forest;k73Forest=function(){const t=H&&H.th;if(t&&(t===THEMES.essex||(t===THEMES.somerset&&H.hi<9))){K73.ring=1;try{k()}finally{K73.ring=0}return}return k()}}
+// the coastal holes at the Cypress Bluff-style course are open to the sea: no background pine wall on them, perimeter woods only inland
+{const k=k73Forest;k73Forest=function(){const t=H&&H.th;if(t&&t===THEMES.pebble){if(H.seaY!=null)return;K73.ring=1;try{k()}finally{K73.ring=0}return}return k()}}
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
