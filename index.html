@@ -2529,7 +2529,7 @@ const K2OPT=[
  ['Shot & aim',[['ticks','Wind drift ticks on aim line',[[1,'On'],[0,'Off']]],['apex','Putt break-point marker',[[1,'On'],[0,'Off']]],['pill','Make-% pill on putts and chips',[[1,'On'],[0,'Off']]],['tempo','Backswing tempo bonus',[[1,'On'],[0,'Off']]],['laser','Caddie laser (10 ft radius)',[[0,'Off'],[1,'On']]],['waggle','Pre-shot routine',[[0,'Quick'],[1,'Waggle']]],['clock','Shot clock',[[0,'Off'],[40,'40 s'],[25,'25 s']]]]],
  ['Tracer',[['tracW','Tracer width',[[1,'Thin'],[2,'Medium'],[3,'Thick']]],['tracOp','Tracer opacity',[[1,'100%'],[.6,'60%'],[.3,'30%']]],['tracFade','Tracer lingers',[[3,'3 s'],[8,'8 s'],[20,'20 s']]],['perf','Gold shimmer on pure strikes',[[1,'On'],[0,'Off']]]]],
  ['Green grid',[['gden','Grid line spacing',[[.5,'Fine'],[1,'Normal'],[2,'Wide']]],['gop','Grid opacity',[[.3,'Subtle'],[.55,'Normal'],[.95,'Strong']]]]],
- ['Camera & HUD',[['fly','Hole flyover',[['std','Standard'],['low','Low drone skim'],['high','High helicopter']]],['reverse','Hero cam behind the green',[[1,'On'],[0,'Off']]],['pip','Green cam while approaches fly',[[1,'On'],[0,'Off']]],['spm','Short-putt meter (100% power is shorter inside 20 ft)',[[1,'On'],[0,'Off']]],['lite','Performance mode (fewer props, no blimp or balloons)',[[0,'Full detail'],[1,'Lite']]],['hudHide','Hide HUD during the swing',[[1,'On'],[0,'Off']]],['hc','High-contrast ball and cup',[[0,'Off'],[1,'On']]],['lefty','Left-handed golfer',[[0,'Right'],[1,'Left']]],['comm','Broadcast captions',[[1,'On'],[0,'Off']]]]],
+ ['Camera & HUD',[['fly','Hole flyover',[['std','Standard'],['low','Low drone skim'],['high','High helicopter']]],['reverse','Hero cam behind the green',[[1,'On'],[0,'Off']]],['pip','Green cam while approaches fly',[[1,'On'],[0,'Off']]],['spm','Short-game meter (100% power is shorter for short putts and greenside chips)',[[1,'On'],[0,'Off']]],['lite','Performance mode (fewer props, no blimp or balloons)',[[0,'Full detail'],[1,'Lite']]],['hudHide','Hide HUD during the swing',[[1,'On'],[0,'Off']]],['hc','High-contrast ball and cup',[[0,'Off'],[1,'On']]],['lefty','Left-handed golfer',[[0,'Right'],[1,'Left']]],['comm','Broadcast captions',[[1,'On'],[0,'Off']]]]],
  ['Audio',[['uiSnd','Caddie and menu chimes',[[1,'On'],[0,'Off']]],['crowdOn','Crowds',[[1,'On'],[0,'Off']]],['crowd','Crowd intensity',[['auto','By prestige'],['quiet','Quiet'],['loud','Roaring']]],['music','Flyover music',[[1,'On'],[0,'Off']]]]],
  ['Time of day',[['night','Night golf with glow ball',[[0,'Off'],[1,'On']]]]]];
 function k2OptHTML(){return K2OPT.map(([g,rows])=>`<h3 style="margin:14px 0 6px">${g}</h3>`+rows.map(([k,l,vs])=>`<div class="sm" style="margin-top:8px">${l}</div><div class="seg">${vs.map(([v,t])=>`<button data-o2="${k}:${v}" class="${String(O2[k])===String(v)?'on':''}" style="padding:6px 12px;min-height:34px">${t}</button>`).join('')}</div>`).join('')).join('')}
@@ -6086,6 +6086,50 @@ function k70Tog(){const c=document.getElementById('clubp');if(!c)return;c.classL
 }`;document.head.appendChild(st)})();
 // Clipboard can be blocked by the browser (no permission); never surface that as an error.
 window.addEventListener('unhandledrejection',e=>{try{const m=String((e.reason&&(e.reason.message||e.reason.name))||e.reason||'');if(/Permissions check failed|NotAllowedError|clipboard|Document is not focused/i.test(m))e.preventDefault()}catch(_){}});
+
+// p71: Auld Links plays harder (narrower fairways, stronger links wind, thicker fescue).
+//      Short putts allow for slope (uphill putts can reach at full meter). Greenside chips get a short meter like putts.
+try{THEMES.standrews.fescue=1.15}catch(e){}
+{const k=genHole;genHole=function(ci,hi){const H=k.apply(this,arguments);try{if(COURSES[ci]&&COURSES[ci].theme==='standrews'&&H&&H.fwW&&!H.k71){H.fwW*=.6;H.k71=1}}catch(e){}return H}}
+{const k=newWind;newWind=function(){const r=k.apply(this,arguments);try{if(H&&!H.range&&COURSES[S.ci]&&COURSES[S.ci].theme==='standrews'&&!S.daily){const w=S.wind,m=Math.max(9,w.mph*1.5)/Math.max(.1,w.mph);w.x*=m;w.z*=m;w.mph=Math.round(w.mph*m)}}catch(e){}return r}}
+function k71Dh(){const b=ball.position,pb=probe(H,b.x,b.z).h,pp=probe(H,H.pin.x,H.pin.z).h;return pp-pb}
+function k71Eff(d){let dec=1.6;try{dec=pkPDec(GREEN)*wetMul()}catch(e){try{dec=DEC[GREEN]}catch(_){}}const dh=k71Dh(),g=G*.714;return d+Math.max(0,dh)*g*.85/Math.max(.2,dec)}
+puttMax=function(){if(!H||H.range)return Math.min(31,k2PM()*1.1);const b=ball.position,d=Math.hypot(H.pin.x-b.x,H.pin.z-b.z),de=k71Eff(d),base=Math.min(34,clamp(de*1.45+1.5,3,30)*1.1);
+ if(!O2.spm||d>6.1)return base;const sh=Math.max(2.3,de*1.3+.45),w=clamp((6.1-d)/2.44,0,1);return base+(sh-base)*w};
+function k71Chip(){try{if(!O2.spm||!H||H.range||S.club<9||S.club>12)return 0;const b=ball.position,s=probe(H,b.x,b.z).s;if(s===SAND||s===TEE||s===GREEN||s===WATER)return 0;const d=Math.hypot(H.pin.x-b.x,H.pin.z-b.z);if(d>32)return 0;const dh=Math.max(0,k71Dh());return d+2.5+dh*1.2}catch(e){return 0}}
+{const k=shotParams;shotParams=function(pw,dev){const r=k.apply(this,arguments);try{const cf=k71Chip();if(cf&&pw>0){const full=r.carry/pw;if(cf<full*.92){r.carry=cf*pw;r.v=Math.sqrt(G*Math.max(r.carry,.1)/Math.sin(2*r.th));r.k71=1}}}catch(e){}return r}}
+{const k=updClub;updClub=function(){const r=k.apply(this,arguments);try{const c=document.getElementById('ccarry'),cf=k71Chip();if(c){const o=c.querySelector('.k71');if(o)o.remove();if(cf)c.insertAdjacentHTML('beforeend',`<span class="k71" style="display:block;color:#9be28f;font-weight:700">Chip meter · 100% carries ${Math.round(cf*YD)} yd</span>`)}}catch(e){}return r}}
+
+// p72: Course quality pass.
+// 1) Fairway slope limiter: along-the-hole elevation and cross-slope are capped so fairways stay playable on every course.
+//    Tee and green heights are kept; trees, ponds and extra greens are moved with the ground so nothing floats or sinks.
+// 2) Background trees: decorative pines (no collision) that were drawn on fairways, greens, tees or bunkers are removed.
+const K72={L:.085,X:.085};
+function k72Fix(H){if(!H||H.range||H.k72)return H;H.k72=1;try{
+ const objs=[];const rec=(o,x,z)=>objs.push([o,probe(H,x,z).h]);
+ (H.trees||[]).forEach(t=>rec(t,t.x,t.z));(H.ponds||[]).forEach(w=>{if(!w.sea&&w.h!=null)rec(w,w.x,w.z)});(H.xg||[]).forEach(g=>rec(g,g.x,g.z));
+ // along-hole profile: compress big total climbs/drops, then cap local steepness (green end stays put)
+ const P=H.prof;if(P&&P.length>3){const n=P.length,sT=H.teeAdv?H.teeAdv/YD:0,t0=epAt(H,sT),g0=epAt(H,H.len),e=P.map(p=>p[1]),L=K72.L,eg=e[n-1];
+  const span=(P[n-1][0]-P[0][0])||1,avg=Math.abs(e[n-1]-e[0])/span;if(avg>.055){const k=.055/avg;for(let i=0;i<n;i++)e[i]=eg+(e[i]-eg)*k}
+  for(let it=0;it<3;it++){for(let i=1;i<n;i++){const ds=(P[i][0]-P[i-1][0])||1;e[i]=Math.min(e[i-1]+L*ds,Math.max(e[i-1]-L*ds,e[i]))}
+   e[n-1]=eg;for(let i=n-2;i>=0;i--){const ds=(P[i+1][0]-P[i][0])||1;e[i]=Math.min(e[i+1]+L*ds,Math.max(e[i+1]-L*ds,e[i]))}}
+  H.prof=P.map((p,i)=>[p[0],e[i]]);if(H.tee&&H.tee.h!=null)H.tee.h+=epAt(H,sT)-t0;if(H.green&&H.green.h!=null)H.green.h+=epAt(H,H.len)-g0}
+ // cross slope
+ const G=H.grid;if(G&&G.Lf&&G.Rg){const Lf=G.Lf.slice(),Rg=G.Rg.slice();for(let i=0;i<Lf.length;i++){const a=(Rg[i]-Lf[i])/60,b=(Rg[i]+Lf[i])/1800,m=Math.max(Math.abs(a+60*b),Math.abs(a-60*b),Math.abs(a));if(m>K72.X){const k=K72.X/m;Lf[i]*=k;Rg[i]*=k}}H.grid=Object.assign({},G,{Lf,Rg})}
+ if(H.xs)H.xs=Math.max(-.06,Math.min(.06,H.xs));
+ (H.dips||[]).forEach(d=>{const lim=.085*(d.r||1);if(Math.abs(d.dep)>lim)d.dep=Math.sign(d.dep)*lim});
+ for(const[o,h0] of objs){const d=probe(H,o.x,o.z).h-h0;if(!d)continue;if(o.y!=null)o.y+=d;if(o.top!=null)o.top+=d;if(o.h!=null&&!o.type)o.h+=d}
+}catch(e){}return H}
+{const k=genHole;genHole=function(){return k72Fix(k.apply(this,arguments))}}
+function k72Clear(){let n=0;try{if(!H||H.range||typeof scene==='undefined')return 0;const bad=new Set([FAIR,GREEN,FRINGE,TEE,SAND]),m=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),w=new THREE.Vector3();
+ scene.traverse(o=>{if(!o.isInstancedMesh||!o.count)return;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const bb=g.boundingBox;let ch=0;
+  for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);m.decompose(p,q,s);const ht=(bb.max.y-bb.min.y)*s.y;if(ht<2.5)continue;w.copy(p).applyMatrix4(o.matrixWorld);
+   if((H.trees||[]).some(t=>Math.abs(t.x-w.x)<1.5&&Math.abs(t.z-w.z)<1.5))continue;
+   const r=Math.max(1,Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*Math.max(s.x,s.z)*.5);let hit=bad.has(probe(H,w.x,w.z).s);
+   for(let a=0;a<6.28&&!hit;a+=.79)hit=bad.has(probe(H,w.x+Math.sin(a)*r*.8,w.z+Math.cos(a)*r*.8).s);
+   if(hit){s.set(0,0,0);m.compose(p,q,s);o.setMatrixAt(i,m);ch=1;n++}}
+  if(ch)o.instanceMatrix.needsUpdate=true})}catch(e){}return n}
+{const k=build3D;build3D=function(){const r=k.apply(this,arguments);try{H&&(H.k72n=k72Clear())}catch(e){}return r}}
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
