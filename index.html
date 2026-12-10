@@ -5778,7 +5778,8 @@ olRender=(()=>{const k0=olRender;return function(){if(!OL.on)return;if(S.online)
 // choosing a course in the lobby sets the room's course; the course panel follows any selection
 M.addEventListener('click',e=>{const t=e.target.closest('.cc');if(!t||t.dataset.ci==null)return;const ci=+t.dataset.ci;
  if(OL.on&&OL.role==='host'&&t.closest('#ollobby')){OL.cfg.ci=ci;olBroadcast()}
- try{const d=M.querySelector('.k57d');if(d){const h=k57Panel(ci);if(h){const tmp=document.createElement('div');tmp.innerHTML=h;d.replaceWith(tmp.firstElementChild)}}}catch(x){}});
+ try{const d=M.querySelector('.k57d');if(d){const h=k57Panel(ci);if(h){const tmp=document.createElement('div');tmp.innerHTML=h;const nd=tmp.firstElementChild;nd.classList.add('k66in');d.replaceWith(nd);setTimeout(()=>{try{nd.scrollIntoView({behavior:'smooth',block:'start'})}catch(x){}},30)}}}catch(x){}});
+(function(){const st=document.createElement('style');st.textContent='@keyframes k66in{from{opacity:.15;transform:translateY(10px)}to{opacity:1;transform:none}}.k66in{animation:k66in .35s ease-out}';document.head.appendChild(st)})();
 olLobby=function(){openMenu(`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Play online</h2></div><div id="ollobby"></div>`);olRender()};
 (function(){const st=document.createElement('style');st.textContent=`
 .k66code{position:relative;display:flex;flex-direction:column;gap:2px;padding:20px 24px;margin:6px 0 4px;border-radius:20px;background:linear-gradient(120deg,#14243a,#1d3f5c 60%,#2a6a7a);box-shadow:0 12px 34px rgba(0,0,0,.4),inset 0 0 0 1px rgba(140,220,255,.35)}
