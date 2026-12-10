@@ -6090,8 +6090,8 @@ window.addEventListener('unhandledrejection',e=>{try{const m=String((e.reason&&(
 // p71: Auld Links plays harder (narrower fairways, stronger links wind, thicker fescue).
 //      Short putts allow for slope (uphill putts can reach at full meter). Greenside chips get a short meter like putts.
 try{THEMES.standrews.fescue=1.15}catch(e){}
-{const k=genHole;genHole=function(ci,hi){const H=k.apply(this,arguments);try{if(COURSES[ci]&&COURSES[ci].theme==='standrews'&&H&&H.fwW&&!H.k71){H.fwW*=.6;H.k71=1}}catch(e){}return H}}
-{const k=newWind;newWind=function(){const r=k.apply(this,arguments);try{if(H&&!H.range&&COURSES[S.ci]&&COURSES[S.ci].theme==='standrews'&&!S.daily){const w=S.wind,m=Math.max(9,w.mph*1.5)/Math.max(.1,w.mph);w.x*=m;w.z*=m;w.mph=Math.round(w.mph*m)}}catch(e){}return r}}
+{const k=genHole;genHole=function(ci,hi){const H=k.apply(this,arguments);try{if(COURSES[ci]&&COURSES[ci].theme==='standrews'&&H&&H.fwW&&!H.k71){H.fwW*=.52;H.k71=1}}catch(e){}return H}}
+{const k=newWind;newWind=function(){const r=k.apply(this,arguments);try{if(H&&!H.range&&COURSES[S.ci]&&COURSES[S.ci].theme==='standrews'&&!S.daily){const w=S.wind,m=Math.max(11,w.mph*1.7)/Math.max(.1,w.mph);w.x*=m;w.z*=m;w.mph=Math.round(w.mph*m)}}catch(e){}return r}}
 function k71Dh(){const b=ball.position,pb=probe(H,b.x,b.z).h,pp=probe(H,H.pin.x,H.pin.z).h;return pp-pb}
 function k71Eff(d){let dec=1.6;try{dec=pkPDec(GREEN)*wetMul()}catch(e){try{dec=DEC[GREEN]}catch(_){}}const dh=k71Dh(),g=G*.714;return d+Math.max(0,dh)*g*.85/Math.max(.2,dec)}
 puttMax=function(){if(!H||H.range)return Math.min(31,k2PM()*1.1);const b=ball.position,d=Math.hypot(H.pin.x-b.x,H.pin.z-b.z),de=k71Eff(d),base=Math.min(34,clamp(de*1.45+1.5,3,30)*1.1);
@@ -6130,6 +6130,161 @@ function k72Clear(){let n=0;try{if(!H||H.range||typeof scene==='undefined')retur
    if(hit){s.set(0,0,0);m.compose(p,q,s);o.setMatrixAt(i,m);ch=1;n++}}
   if(ch)o.instanceMatrix.needsUpdate=true})}catch(e){}return n}
 {const k=build3D;build3D=function(){const r=k.apply(this,arguments);try{H&&(H.k72n=k72Clear())}catch(e){}return r}}
+
+// p73: Visual overhaul (towards a broadcast / PGA 2K look)
+// - natural turf palette (no more brown dirt areas), detailed grass texture
+// - layered smooth pines and leafy multi-lobe broadleaf trees, denser background tree lines kept away from play
+// - water with a real sky reflection that works on every device
+// - smooth distant hills, softer clouds, light cinematic grade
+const K73={on:1};
+// 1) turf palette
+try{const PAL={augusta:['#4f9636','#3c7a2a','#35602a','#5aa840','#f4f1ea'],pebble:['#5f9a3a','#4c8131','#5d6d36','#5aa63f','#eadfc4'],sawgrass:['#529a37','#3d7d2c','#336326','#57a83e','#f2ecdc'],
+ standrews:['#86a04c','#8a9a52','#9a8f58','#6ea245','#ddcca2'],myopia:['#559a38','#4a8231','#7f8448','#58a63f','#efe6cf'],essex:['#579a39','#467f30','#566a35','#56a63f','#ece2c8'],
+ somerset:['#549a37','#437d2e','#4b6630','#55a63e','#f0e8d2'],baltusrol:['#539936','#417c2d','#46632e','#55a83e','#f1e9d4']};
+ for(const k in PAL){const t=THEMES[k];if(!t)continue;const p=PAL[k];t.fair=p[0];t.rough=p[1];t.heavy=p[2];t.green=p[3];t.sand=p[4]}}catch(e){}
+// helpers
+function k73Merge(gs){let n=0,ni=0;gs.forEach(g=>{n+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count});
+ const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),I=new Uint32Array(ni);let o=0,oi=0;
+ for(const g of gs){if(!g.attributes.normal)g.computeVertexNormals();const c=g.attributes.position.count;P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);if(g.attributes.uv)U.set(g.attributes.uv.array,o*2);
+  if(g.index){const a=g.index.array;for(let i=0;i<a.length;i++)I[oi++]=a[i]+o}else for(let i=0;i<c;i++)I[oi++]=o+i;o+=c}
+ const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.BufferAttribute(P,3));r.setAttribute('normal',new THREE.BufferAttribute(N,3));r.setAttribute('uv',new THREE.BufferAttribute(U,2));r.setIndex(new THREE.BufferAttribute(I,1));return r}
+function k73Wob(g,a,seed){const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=vnoise(x*3.1+seed,z*3.1+y*2.3,seed)*2-1;const k=1+n*a;p.setXYZ(i,x*k,y+n*a*.15,z*k)}g.computeVertexNormals();return g}
+function k73Can(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;try{t.anisotropy=Math.min(8,R3.capabilities.getMaxAnisotropy())}catch(e){}return t}
+const K73T={};
+function k73Tex(){if(K73T.grass)return K73T;
+ K73T.grass=k73Can(512,512,(x,w,h)=>{const d=x.createImageData(w,h);for(let i=0;i<w*h;i++){const px=i%w,py=(i/w)|0,v=214+28*(vnoise(px/9,py/9,3)-.5)+22*(Math.random()-.5);d.data[i*4]=v*.97;d.data[i*4+1]=v;d.data[i*4+2]=v*.94;d.data[i*4+3]=255}x.putImageData(d,0,0);
+  for(let i=0;i<9000;i++){const b=Math.random();x.strokeStyle=b<.5?`rgba(255,255,235,${.08+Math.random()*.1})`:`rgba(60,80,40,${.06+Math.random()*.1})`;x.lineWidth=.8+Math.random()*.6;const px=Math.random()*w,py=Math.random()*h,l=2+Math.random()*5,a=-1.57+(Math.random()-.5)*1.1;x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(a)*l,py+Math.sin(a)*l);x.stroke()}});
+ K73T.leaf=k73Can(256,256,(x,w,h)=>{x.fillStyle='#efefea';x.fillRect(0,0,w,h);for(let i=0;i<4200;i++){const r=1.2+Math.random()*3.2,v=Math.random();x.fillStyle=v<.4?`rgba(50,60,36,${.18+Math.random()*.25})`:v<.8?`rgba(255,255,240,${.18+Math.random()*.3})`:`rgba(120,130,90,.35)`;x.beginPath();x.ellipse(Math.random()*w,Math.random()*h,r,r*.6,Math.random()*3,0,7);x.fill()}});
+ K73T.leaf.repeat.set(2.5,2.5);K73T.leafP=K73T.leaf.clone();K73T.leafP.needsUpdate=true;K73T.leafP.repeat.set(6,3);
+ K73T.bark=k73Can(64,256,(x,w,h)=>{x.fillStyle='#9a9a9a';x.fillRect(0,0,w,h);for(let i=0;i<260;i++){x.fillStyle=`rgba(${Math.random()<.5?30:210},${Math.random()<.5?28:200},${Math.random()<.5?24:190},.25)`;x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*3,8+Math.random()*30)}});
+ return K73T}
+// 2) tree geometry
+const K73G={};
+function k73Geo(kind,lod){const key=kind+(lod?'L'+lod:(Q>1?'h':'l'));if(K73G[key])return K73G[key];const hi=Q>1&&!lod;let g;
+ if(lod){if(kind==='pine'||kind==='cyp'){const L=lod>1?2:3,gs=[];for(let i=0;i<L;i++){const t=L>1?i/(L-1):0,r=kind==='pine'?(1-t*.7):(.6-t*.4),hh=kind==='pine'?.5:.45,y0=kind==='pine'?.04+t*.5:.02+t*.55;const c=new THREE.ConeGeometry(r,hh,lod>1?6:8,1,false);c.translate(0,y0+hh/2,0);gs.push(c)}g=k73Merge(gs)}
+  else{const gs=[[0,0,0,.85],[.42,.1,.2,.6],[-.4,.08,-.24,.62]].slice(0,lod>1?2:3).map(([x,y,z,r],i)=>{const s2=new THREE.IcosahedronGeometry(r,0);s2.translate(x,y,z);return s2});g=k73Merge(gs)}K73G[key]=g;return g}
+ if(kind==='pine'||kind==='cyp'){const L=kind==='pine'?5:6,gs=[];for(let i=0;i<L;i++){const t=i/(L-1),r=kind==='pine'?(1-t*.78):(.62-t*.42),hh=kind==='pine'?.34:.3,y0=kind==='pine'?.04+t*.62:.02+t*.68;
+   const c=new THREE.ConeGeometry(r,hh,hi?16:12,2,true);c.translate(0,y0+hh/2,0);k73Wob(c,.16,i*7+(kind==='pine'?1:9));gs.push(c);
+   const cap=new THREE.CircleGeometry(r,hi?16:12);cap.rotateX(Math.PI/2);cap.translate(0,y0,0);gs.push(cap)}g=k73Merge(gs)}
+ else if(kind==='blob'||kind==='bush'){const det=1,L=[[0,0,0,.78],[.46,.08,.18,.58],[-.42,.04,-.26,.6],[.12,.34,-.34,.55],[-.18,.3,.38,.56],[.06,-.22,.02,.6],[.3,.26,.3,.45],[-.34,.28,-.04,.46]],gs=[];
+  L.slice(0,hi?7:5).forEach(([x,y,z,r],i)=>{const s=new THREE.IcosahedronGeometry(r,det);k73Wob(s,.18,i*5+3);s.translate(x,y,z);gs.push(s)});g=k73Merge(gs)}
+ else g=crownGeo(kind);
+ K73G[key]=g;return g}
+// tree meshes for a list of {x,y,z,h,r,c,v,rot,type}
+function k73Trees(list,G0,cast,lod){const by={};for(const t of list)(by[t.type]=by[t.type]||[]).push(t);const T=k73Tex();
+ const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new V3(),p=new V3(),c=new THREE.Color(),eu=new THREE.Euler();
+ for(const k in by){const arr=by[k],d=TREEDEF[k];if(!d)continue;
+  if(d.tc){const tg=new THREE.CylinderGeometry(.42,1,1,lod?5:10,1);tg.translate(0,.5,0);const tm=new THREE.InstancedMesh(tg,new THREE.MeshStandardMaterial({color:col(d.tc),roughness:.95,map:T.bark}),arr.length);
+   arr.forEach((t,i)=>{const h=k==='palm'||k==='cactus'?t.h:t.h*(k==='pine'||k==='cypress'?.36:.62),w=k==='cactus'?.36:k==='palm'?.2:.17+t.h*.014;q.setFromEuler(eu.set(0,t.rot,0));p.set(t.x,t.y-.3,t.z);s.set(w,h,w);tm.setMatrixAt(i,m4.compose(p,q,s))});
+   tm.castShadow=cast;tm.receiveShadow=true;G0.add(tm)}
+  const gk=k==='pine'?'pine':k==='cypress'?'cyp':(k==='oak'||k==='maple')?'blob':k==='bush'?'bush':d.cr;
+  const leafy=gk==='pine'||gk==='cyp'||gk==='blob'||gk==='bush';
+  const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88,map:leafy?((gk==='pine'||gk==='cyp')?T.leafP:T.leaf):null,flatShading:!leafy&&k!=='cactus',side:k==='palm'?THREE.DoubleSide:THREE.FrontSide});
+  const cm=new THREE.InstancedMesh(lod&&gk!=='palm'&&gk!=='arm'?k73Geo(gk==='bush'?'blob':gk,lod):k73Geo(gk),mat,arr.length);
+  arr.forEach((t,i)=>{const r=t.r,h=t.h;q.setFromEuler(eu.set(0,t.rot,0));
+   if(k==='pine'){p.set(t.x,t.y+h*.2,t.z);s.set(r*1.05,h*.82,r*1.05)}else if(k==='cypress'){p.set(t.x,t.y+h*.08,t.z);s.set(r*.9,h*.95,r*.9)}
+   else if(k==='oak'||k==='maple'){p.set(t.x,t.y+h*.62,t.z);s.set(r,r*.8,r)}else if(k==='bush'){p.set(t.x,t.y+r*.32,t.z);s.set(r,r*.6,r)}
+   else if(k==='palm'){p.set(t.x,t.y+h-.1,t.z);s.set(r,r*.9,r)}else{p.set(t.x,t.y+h*.3,t.z);s.set(1.4,h*.42,1.4)}
+   cm.setMatrixAt(i,m4.compose(p,q,s));c.copy(col(d.cc[Math.floor((t.c||0)*d.cc.length)%d.cc.length])).multiplyScalar(.78+(t.v||.5)*.34);try{pkSeasonTree(c,k,t)}catch(e){}cm.setColorAt(i,c)});
+  cm.castShadow=cast;cm.receiveShadow=true;G0.add(cm)}}
+// richer tree colours
+try{TREEDEF.pine.cc=['#35592c','#3c6431','#2e5028','#436b34'];TREEDEF.oak.cc=['#4a7a31','#558536','#40702c','#5f8c3a'];TREEDEF.cypress.cc=['#2b4d2c','#335832'];TREEDEF.bush.cc=['#55702c','#61792f','#4b6628','#7a7f34']}catch(e){}
+{const k0=addTrees;addTrees=function(list,G0){try{k73Trees(list,G0,true)}catch(e){try{k0(list,G0)}catch(_){}}}}
+// 3) background tree line + scene polish, after the hole is built
+function k73Forest(){if(!H||H.range||!holeG)return;const th=H.th;let kinds=(th.trees||[]).filter(k=>k!=='bush'&&k!=='cactus'&&k!=='palm');
+ if(H.seaY!=null&&th.label!=='Clifftop coastal')return;if(!kinds.length)return;
+ // hide the old flat cone ring
+ holeG.children.forEach(o=>{if(o.isInstancedMesh&&o.geometry&&o.geometry.type==='ConeGeometry'&&o.material&&o.material.flatShading&&o.count>=300)o.visible=false});
+ const R=mulberry(H.seed+991),bb=H.bb,cx=(bb.x0+bb.x1)/2,cz=(bb.z0+bb.z1)/2,ow=(bb.x1-bb.x0)/2,ohh=(bb.z1-bb.z0)/2,bad=new Set([FAIR,GREEN,FRINGE,TEE,SAND,WATER]),out=[];
+ const ok=(x,z)=>{if(Math.hypot(x-H.tee.x,z-H.tee.z)<70||Math.hypot(x-H.green.x,z-H.green.z)<55)return false;for(const[ox,oz]of[[0,0],[9,0],[-9,0],[0,9],[0,-9],[6,6],[-6,-6]]){if(bad.has(probe(H,x+ox,z+oz).s))return false}return true};
+ const N=Q>1?800:480;for(let i=0;i<N*3&&out.length<N;i++){let x,z;if(i%3===0){const a=R()*6.283,rr=.55+R()*.75;x=cx+Math.cos(a)*ow*rr;z=cz+Math.sin(a)*ohh*rr}else{const pt=H.path[Math.floor(R()*H.path.length)],side=R()<.5?-1:1,lat=(H.oob||80)*(.55+R()*.9);x=pt.x+pt.dz*lat*side;z=pt.z-pt.dx*lat*side}
+  if(!ok(x,z))continue;const k=kinds[Math.floor(R()*kinds.length)],hh=(k==='pine'?16+R()*14:k==='cypress'?12+R()*9:11+R()*9)*(th.ts||1);out.push({x,z,y:probe(H,x,z).h,h:hh,r:k==='pine'?hh*.24:k==='cypress'?hh*.16:hh*.38,c:R(),v:R(),rot:R()*6.28,type:k})}
+ k73Trees(out,holeG,false,1)}
+function k73Polish(){if(!holeG)return;const T=k73Tex();
+ holeG.traverse(o=>{if(!o.isMesh||!o.material)return;const m=o.material;
+  if(m.vertexColors&&m.map&&m.normalMap&&!o.isInstancedMesh){m.map=T.grass;m.normalScale&&m.normalScale.set(.75,.75);m.roughness=.9;m.needsUpdate=true}
+  else if(o.geometry&&o.geometry.type==='SphereGeometry'&&o.scale.x>80){m.flatShading=false;m.color&&m.color.lerp(new THREE.Color('#5d7a6a'),.35);m.needsUpdate=true}
+  else if(o.geometry&&o.geometry.type==='ConeGeometry'&&o.scale.x>80){m.flatShading=false;m.needsUpdate=true}});
+ k73W()}
+function k73W(){try{const W=typeof K52!=='undefined'&&K52.world,T=k73Tex();if(W)W.traverse(o=>{if(o.isInstancedMesh&&!o.k73&&o.geometry&&o.geometry.type==='ConeGeometry'&&o.material&&o.material.flatShading){o.k73=1;o.geometry=k73Geo('pine',2);o.material.flatShading=false;o.material.map=T.leafP;o.material.needsUpdate=true}})}catch(e){}}
+setInterval(k73W,1500);
+{const k=build3D;build3D=function(){const r=k.apply(this,arguments);try{k73Polish()}catch(e){}try{k73Forest();if(typeof k72Clear==='function')k72Clear()}catch(e){console.warn(e)}return r}}
+// 4) water: sky reflection cube that works on all devices
+function k73Env(){try{const top=skyU.top.value,hor=skyU.hor.value,mk=(side)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  if(side==='py'){x.fillStyle='#'+top.getHexString();x.fillRect(0,0,128,128)}else if(side==='ny'){x.fillStyle='#2b3a26';x.fillRect(0,0,128,128)}
+  else{const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#'+top.getHexString());g.addColorStop(.48,'#'+hor.getHexString());g.addColorStop(.52,'#3d5a34');g.addColorStop(1,'#2b3a26');x.fillStyle=g;x.fillRect(0,0,128,128);
+   for(let i=0;i<10;i++){x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.ellipse(Math.random()*128,10+Math.random()*40,10+Math.random()*20,4+Math.random()*5,0,0,7);x.fill()}}return c};
+  const cube=new THREE.CubeTexture(['px','nx','py','ny','pz','nz'].map(mk));cube.encoding=THREE.sRGBEncoding;cube.needsUpdate=true;
+  if(K73.cube)K73.cube.dispose();K73.cube=cube;
+  for(const m of[waterMat,seaMat]){m.envMap=cube;m.envMapIntensity=m===seaMat?.32:.38;m.roughness=m===seaMat?.14:.06;m.metalness=.05;m.needsUpdate=true}
+  waterMat.color.set('#1e4b4d');waterMat.opacity=.96;seaMat.color.set('#0e3a57')}catch(e){console.warn(e)}}
+{const k=applyWeather;applyWeather=function(){const r=k.apply(this,arguments);k73Env();try{clouds.children.forEach(s=>{s.material.opacity=Math.min(s.material.opacity,.82)})}catch(e){}return r}}
+// 5) light cinematic grade
+(function(){const st=document.createElement('style');st.textContent='#view::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 58%,rgba(0,0,0,.22) 100%);z-index:1}';document.head.appendChild(st)})();
+// softer, more natural clouds (procedural cumulus texture)
+(function(){try{const c=cloudTex.image;if(!c||!c.getContext)return;const W=512,Hh=256;c.width=W;c.height=Hh;const x=c.getContext('2d'),d=x.createImageData(W,Hh);
+ const fb=(u,v)=>{let s=0,a=.55,f=1;for(let o=0;o<5;o++){s+=a*vnoise(u*f,v*f,31+o*7);a*=.5;f*=2.1}return s};
+ for(let j=0;j<Hh;j++)for(let i=0;i<W;i++){const u=(i-W/2)/(W/2),v=(j-Hh*.58)/(Hh*.42),fall=Math.max(0,1-(u*u*.9+v*v*(v>0?2.4:1.1))),n=fb(i/70,j/55),den=Math.max(0,Math.min(1,(n*1.25-.42+fall*.75)*fall*2.2));
+  const sh=.78+.22*Math.max(0,Math.min(1,1-(j/Hh)*1.1+.35)),o=(j*W+i)*4;d.data[o]=255*sh;d.data[o+1]=255*sh;d.data[o+2]=Math.min(255,262*sh);d.data[o+3]=den*235}
+ x.putImageData(d,0,0);cloudTex.needsUpdate=true}catch(e){}})();
+// flower beds: small leafy bushes with blossoms instead of solid lumps
+{const k=k73Polish;k73Polish=function(){k();try{const T=k73Tex();holeG.children.forEach(o=>{if(o.isInstancedMesh&&!o.k73f&&o.geometry&&o.geometry.type==='IcosahedronGeometry'&&o.geometry.parameters&&o.geometry.parameters.radius<.3&&o.geometry.parameters.detail===0){o.k73f=1;const g=k73Geo('bush').clone();g.scale(.2,.2,.2);o.geometry=g;o.material.flatShading=false;o.material.map=T.leaf;o.material.needsUpdate=true}})}catch(e){}}}
+
+// p74: Golfer model upgrade: smooth anatomical limbs and torso, real shoes, face detail, collar, better skin and fabric shading.
+// Keeps the same rig (groups) and child order so swing animation, wardrobe and outfits keep working.
+function k74Lathe(pts,seg){return new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg||20)}
+const K74T={};
+function k74Fabric(){if(K74T.f)return K74T.f;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#f4f4f4';x.fillRect(0,0,128,128);
+ for(let y=0;y<128;y+=2){x.fillStyle=`rgba(0,0,0,${.035+Math.random()*.03})`;x.fillRect(0,y,128,1)}for(let i=0;i<500;i++){x.fillStyle=`rgba(255,255,255,${Math.random()*.12})`;x.fillRect(Math.random()*128,Math.random()*128,1,2)}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.encoding=THREE.sRGBEncoding;K74T.f=t;return t}
+function k74Up(){try{if(typeof GR==='undefined'||!GR||!golfer)return;const torso=GR.torso,head=GR.head,hips=GR.hips;
+ const meshAt=(g,i)=>{const o=g.children[i];return o&&o.isMesh?o:null};
+ // legs: anatomical lathe (thigh, knee, calf, ankle) and shaped shoes
+ const legG=k74Lathe([[0,.43],[.1,.43],[.098,.3],[.088,.12],[.072,-.02],[.075,-.1],[.072,-.2],[.058,-.36],[.055,-.43],[0,-.43]],18);
+ for(const lg of GR.legs){const p=meshAt(lg,0),sh=meshAt(lg,1);if(p&&p.geometry.type!=='LatheGeometry'){p.geometry.dispose();p.geometry=legG;p.material.roughness=.82}
+  if(sh&&sh.geometry.type==='BoxGeometry'){sh.geometry.dispose();const sg=new THREE.SphereGeometry(1,20,12);sg.scale(.062,.038,.14);sg.translate(0,-.004,.015);sh.geometry=sg;sh.material.roughness=.4;
+   const sole=new THREE.Mesh(new THREE.BoxGeometry(.112,.022,.27),new THREE.MeshStandardMaterial({color:0xf2f2f2,roughness:.6}));sole.position.set(sh.position.x,sh.position.y-.03,sh.position.z+.005);sole.castShadow=true;lg.add(sole)}}
+ // torso: chest/waist shape, smoother shoulders, collar and placket
+ const sm=meshAt(torso,0);if(sm&&sm.geometry.type!=='LatheGeometry'){sm.geometry.dispose();sm.geometry=k74Lathe([[0,-.25],[.165,-.25],[.17,-.17],[.168,-.06],[.18,.05],[.196,.15],[.2,.22],[.19,.25],[0,.25]],24);sm.scale.set(1,1,.78);
+  if(!sm.material.map){sm.material.map=k74Fabric()}sm.material.roughness=.92;sm.material.needsUpdate=true;
+  const sp=meshAt(torso,1);if(sp){sp.geometry.dispose();sp.geometry=new THREE.SphereGeometry(.2,28,16);sp.material=sm.material}
+  const coll=new THREE.Mesh(new THREE.TorusGeometry(.062,.016,8,20,Math.PI*1.4),sm.material);coll.position.set(0,.6,.005);coll.rotation.set(Math.PI/2,0,-Math.PI*.2);coll.castShadow=true;torso.add(coll);
+  const pk=new THREE.Mesh(new THREE.BoxGeometry(.035,.12,.01),sm.material);pk.position.set(0,.5,.158);pk.rotation.x=-.12;torso.add(pk)}
+ // hips: smoother, belt buckle
+ const hp=meshAt(hips,0);if(hp&&hp.geometry.type==='CylinderGeometry'&&hp.geometry.parameters.radialSegments<20){hp.geometry.dispose();hp.geometry=new THREE.CylinderGeometry(.17,.165,.16,28);hp.scale.z=.8;
+  const bk=new THREE.Mesh(new THREE.BoxGeometry(.04,.028,.01),new THREE.MeshStandardMaterial({color:0xc9c9c9,metalness:.8,roughness:.3}));bk.position.set(0,.07,.14);hips.add(bk);const bl=meshAt(hips,1);if(bl){bl.scale.z=.8}}
+ // head: smoother skull, ears, eyes, brows, nose, lips (inserted before hat pieces so hat logic still works)
+ const sk=meshAt(head,0);if(sk&&!head.k74){head.k74=1;sk.geometry.dispose();sk.geometry=new THREE.SphereGeometry(.11,32,24);sk.material.roughness=.55;
+  const skinM=sk.material,dark=new THREE.MeshStandardMaterial({color:0x2a1d16,roughness:.6}),white=new THREE.MeshStandardMaterial({color:0xf3efe8,roughness:.3}),iris=new THREE.MeshStandardMaterial({color:0x3b2a1e,roughness:.15});
+  const extras=[];const mk=(geo,m,x,y,z,sx,sy,sz,rx,ry,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx||1,sy||1,sz||1);o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=true;extras.push(o);return o};
+  for(const ex of[-1,1]){mk(new THREE.SphereGeometry(.03,12,8),skinM,ex*.104,-.005,-.005,.45,.85,.7);mk(new THREE.SphereGeometry(.016,12,10),white,ex*.038,.02,.093,1,.8,.6);mk(new THREE.SphereGeometry(.009,10,8),iris,ex*.038,.02,.101);
+   mk(new THREE.BoxGeometry(.034,.007,.01),dark,ex*.04,.045,.1,1,1,1,0,0,-ex*.12)}
+  mk(new THREE.ConeGeometry(.016,.04,10),skinM,0,-.005,.112,1,1,1,Math.PI/2.2,0,0);mk(new THREE.BoxGeometry(.04,.008,.01),new THREE.MeshStandardMaterial({color:0x9a5a4e,roughness:.5}),0,-.045,.1);
+  mk(new THREE.SphereGeometry(.06,16,10),skinM,0,-.06,.035,1,.7,.9);
+  const nose=head.children[1];if(nose&&nose.geometry&&nose.geometry.type==='SphereGeometry'&&nose.geometry.parameters.radius<.03)nose.visible=false;
+  for(let i=0;i<head.children.length;i++){const o=head.children[i];if(o!==sk&&o.geometry&&o.geometry.type==='SphereGeometry'&&o.geometry.parameters.radius<.015)o.visible=false}
+  for(const o of extras.reverse()){head.add(o);head.children.splice(head.children.indexOf(o),1);head.children.splice(1,0,o)}}
+ // arms: tapered sleeves and forearms, elbows, second hand
+ GR.sw.children.forEach(arm=>{if(!arm.isGroup||arm.k74)return;arm.k74=1;const sl=meshAt(arm,0),fa=meshAt(arm,1);
+  if(sl){sl.geometry.dispose();sl.geometry=k74Lathe([[0,.1],[.08,.1],[.079,.02],[.072,-.08],[.074,-.1],[0,-.1]],18)}
+  if(fa){fa.geometry.dispose();fa.geometry=k74Lathe([[0,.3],[.062,.3],[.06,.2],[.054,.06],[.05,.02],[.052,-.04],[.042,-.24],[.036,-.3],[0,-.3]],16);fa.material.roughness=.55;
+   const el=new THREE.Mesh(new THREE.SphereGeometry(.044,14,10),fa.material);el.position.set(0,-.3,0);el.castShadow=true;arm.add(el)}});
+}catch(e){console.warn('k74',e)}}
+{const k=buildGolfer;buildGolfer=function(){const r=k.apply(this,arguments);k74Up();try{if(typeof k51Apply==='function'){}}catch(e){}return r}}
+try{k74Up()}catch(e){}
+
+// p75: "Whole course view" fix: neighbouring holes were drawn on top of the hole being played (their trees stood in your fairway,
+// their ground covered water hazards and even tee boxes). Anything from other holes inside the current hole's area is now cut away.
+const K75={key:'',n:-1};
+function k75Cull(){try{if(typeof K52==='undefined'||!K52.world||!K52.world.visible||!H||H.range)return;const W=K52.world,key=(H.ci+':'+H.hi),n=W.children.length;if(K75.key===key&&K75.n===n)return;K75.key=key;K75.n=n;
+ W.updateMatrixWorld(true);const bb=H.bb,m=.0,inb=(x,z)=>x>bb.x0-m&&x<bb.x1+m&&z>bb.z0-m&&z<bb.z1+m,v=new THREE.Vector3(),M4=new THREE.Matrix4(),Z=new THREE.Matrix4().makeScale(0,0,0);
+ W.children.forEach(g=>{if(!g.visible)return;g.children.forEach(o=>{if(o.isInstancedMesh){const a=o.instanceMatrix.array;if(!o.userData.m0)o.userData.m0=Float32Array.from(a);const m0=o.userData.m0;
+   for(let i=0;i<o.count;i++){v.set(m0[i*16+12],m0[i*16+13],m0[i*16+14]).applyMatrix4(o.matrixWorld);if(inb(v.x,v.z))Z.toArray(a,i*16);else for(let k=0;k<16;k++)a[i*16+k]=m0[i*16+k]}o.instanceMatrix.needsUpdate=true}
+  else if(o.isMesh&&o.geometry&&o.geometry.index){const geo=o.geometry;if(!o.userData.i0)o.userData.i0=Uint32Array.from(geo.index.array);const i0=o.userData.i0,P=geo.attributes.position,cnt=P.count,ins=new Uint8Array(cnt);
+   for(let i=0;i<cnt;i++){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);ins[i]=inb(v.x,v.z)?1:0}const out=[];for(let t=0;t<i0.length;t+=3){const a=i0[t],b=i0[t+1],c=i0[t+2];if(ins[a]||ins[b]||ins[c])continue;out.push(a,b,c)}
+   geo.setIndex(out)}})})}catch(e){console.warn('k75',e)}}
+{const k=build3D;build3D=function(){const r=k.apply(this,arguments);K75.key='';try{k75Cull()}catch(e){}return r}}
+setInterval(k75Cull,600);
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
