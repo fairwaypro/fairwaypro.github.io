@@ -5883,6 +5883,111 @@ addEventListener('blur',()=>{try{clearInterval(nudT)}catch(e){}});
 .mbtns{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))!important}.mbtns .mb{min-width:0}.mbtns .mb .h,.mbtns .mb .d{overflow-wrap:anywhere;word-break:normal;hyphens:auto}
 `;document.head.appendChild(st)})();
 
+// p68: Ranked online matchmaking (replaces local multiplayer). Skill rating, tiers, 1v1 nine-hole stroke play against someone near your level.
+const K68={T:[['Bronze',0,'#c98a4b'],['Silver',1100,'#b9c4cf'],['Gold',1300,'#f2c94c'],['Platinum',1500,'#5fd6c8'],['Diamond',1700,'#7fb2ff'],['Master',1900,'#c47bff']]};
+function k68St(){const s=LS.get('fp_rank',null)||{};return Object.assign({r:1000,w:0,l:0,d:0,g:0,peak:1000,last:null},s)}
+function k68Tier(r){let i=0;K68.T.forEach((x,j)=>{if(r>=x[1])i=j});const t=K68.T[i],n=K68.T[i+1];return{name:t[0],col:t[2],lo:t[1],nx:n?n[1]:null,nxName:n?n[0]:null}}
+function k68Elo(me,op,sc,g){const E=1/(1+Math.pow(10,(op-me)/400)),K=g<10?40:g<30?28:20;return Math.round(K*(sc-E))}
+function k68Apply(sc,opR,opName,why){const s=k68St(),d=k68Elo(s.r,opR,sc,s.g);s.r=Math.max(100,s.r+d);s.g++;if(sc===1)s.w++;else if(sc===0)s.l++;else s.d++;s.peak=Math.max(s.peak,s.r);s.last={d,op:opName,opR,sc,t:Date.now(),why:why||''};LS.set('fp_rank',s);return{d,r:s.r,t:k68Tier(s.r).name}}
+// ---------- matchmaking (peer to peer, no server): one beacon per skill bucket ----------
+const RK={on:0,id:0,t0:0,w:0,state:'idle',msg:'',bk:null,ap:null,pend:null,hold:0,cd:0};
+function rkBucket(r){return Math.max(0,Math.min(30,Math.floor(r/100)))}
+function rkBid(b){return'fpmm-r1-b'+b}
+const rkSleep=ms=>new Promise(r=>setTimeout(r,ms));
+function rkStop(keep){RK.on=0;RK.id++;RK.cd=0;RK.hold=0;try{if(RK.bk)RK.bk.destroy()}catch(e){}try{if(RK.ap)RK.ap.destroy()}catch(e){}RK.bk=null;RK.ap=null;RK.pend=null;if(!keep&&OL.ranked){olReset();OL.ranked=0}if(!keep)RK.state='idle'}
+function rkFail(msg){rkStop();RK.state='idle';RK.msg=msg;k68Menu()}
+function rkPeer(id){return new Promise(res=>{let done=0,pr;try{pr=id?new Peer(id):new Peer()}catch(e){return res(null)}const tm=setTimeout(()=>{if(!done){done=1;try{pr.destroy()}catch(x){}res(null)}},7000);
+ pr.on('open',()=>{if(!done){done=1;clearTimeout(tm);res(pr)}});pr.on('error',()=>{if(!done){done=1;clearTimeout(tm);try{pr.destroy()}catch(x){}res(null)}})})}
+function rkAsk(b){return new Promise(res=>{if(!RK.ap)return res(null);let done=0;const fin=v=>{if(done)return;done=1;clearTimeout(tm);RK.pend=null;res(v)};const tm=setTimeout(()=>fin(null),3500);RK.pend=fin;
+ try{const c=RK.ap.connect(rkBid(b),{reliable:true});c.on('open',()=>{try{c.send({t:'ask',pid:OL.me.pid,r:k68St().r})}catch(e){fin(null)}});
+  c.on('data',d=>{if(d&&d.t==='room'&&/^\d{4}$/.test(String(d.code))){fin({code:String(d.code),r:Math.max(0,Math.min(4000,+d.r||1000)),name:String(d.name||'Player').replace(/[^\w .'\-]/g,'').slice(0,16)||'Player'});try{c.close()}catch(e){}}else fin(null)});
+  c.on('error',()=>fin(null));c.on('close',()=>fin(null))}catch(e){fin(null)}})}
+async function rkHostRoom(){for(let tries=0;tries<6;tries++){const code=olCode(),pr=await rkPeer('fwp-'+code);
+  if(pr){OL.peer=pr;OL.code=code;OL.on=1;OL.role='host';OL.ranked=1;OL.rated=null;OL.rt={};OL.cfg={ci:Math.floor(Math.random()*NC),len:'9f',fmt:'stroke',rk:1};OL.pl[OL.me.pid]={pid:OL.me.pid,name:OL.me.name,scores:[],done:0};OL.order=[OL.me.pid];OL.rt[OL.me.pid]=k68St().r;
+   pr.on('connection',c=>{let pid='';c.on('data',d=>olHostMsg(c,d,v=>pid=v));c.on('close',()=>{if(pid){delete OL.conns[pid];const nm=(OL.pl[pid]||{}).name||'Opponent',r=(OL.rt||{})[pid]||1000;delete OL.pl[pid];OL.order=OL.order.filter(x=>x!==pid);if(S.online&&OL.ranked&&!OL.rated&&!OL.fin){OL.rated=Object.assign({sc:1,op:nm,opR:r,why:'Opponent left'},k68Apply(1,r,nm,'forfeit'));toast('Your opponent left. You win by forfeit',4000)}olBroadcast()}});c.on('error',()=>{})});
+   pr.on('disconnected',()=>{try{pr.reconnect()}catch(e){}});OL.tk=setInterval(olTick,1000);return true}}
+ return false}
+function rkBeacon(pr){RK.bk=pr;pr.on('connection',c=>{c.on('data',d=>{if(!d||d.t!=='ask')return;
+  if(OL.on&&OL.ranked&&OL.role==='host'&&OL.order.length<2&&(!RK.hold||Date.now()-RK.hold>8000)){RK.hold=Date.now();try{c.send({t:'room',code:OL.code,r:k68St().r,name:OL.me.name})}catch(e){}}
+  else{try{c.send({t:'full'})}catch(e){}}});c.on('error',()=>{})});pr.on('error',()=>{});pr.on('disconnected',()=>{try{pr.reconnect()}catch(e){}})}
+async function rkJoin(code,my,opR,opName){const pr=await rkPeer();if(!pr||RK.id!==my)return false;
+ return await new Promise(res=>{let done=0;const fail=()=>{if(!done){done=1;try{pr.destroy()}catch(e){}res(false)}};setTimeout(fail,9000);
+  const c=pr.connect('fwp-'+code,{reliable:true});
+  c.on('open',()=>{if(done||RK.id!==my){fail();return}done=1;OL.peer=pr;OL.on=1;OL.role='guest';OL.code=code;OL.hc=c;OL.ranked=1;OL.rated=null;OL.rt=OL.rt||{};OL.rt[OL.me.pid]=k68St().r;c.send({t:'hello',pid:OL.me.pid,name:OL.me.name,r:k68St().r});OL.tk=setInterval(olTick,1000);res(true)});
+  c.on('data',d=>{if(d&&d.t==='sync')olApply(d);else if(d&&d.t==='scrres')k66Res(d);else if(d&&(d.t==='busy'||d.t==='full')){if(!OL.on)fail();else{olReset();OL.ranked=0;RK.state='search';rkStart()}}});
+  c.on('close',()=>{if(OL.on&&OL.role==='guest'&&OL.ranked){if(S.online&&!OL.rated&&!OL.fin){const r=(OL.rt||{})[Object.keys(OL.rt||{}).find(k=>k!==OL.me.pid)]||opR||1000;OL.rated=Object.assign({sc:1,op:opName||'Opponent',opR:r,why:'Opponent left'},k68Apply(1,r,opName||'Opponent','forfeit'));toast('Your opponent left. You win by forfeit',4000);OL.hc=null}else if(!S.online){rkFail('Your opponent left before the round. Search again.')}}});
+  c.on('error',fail);pr.on('error',fail)})}
+async function rkStart(){
+ rkStop();const my=++RK.id,alive=()=>RK.on&&RK.id===my;RK.on=1;RK.t0=Date.now();RK.w=0;RK.state='search';RK.msg='';olReset();olPeerSetup();OL.ranked=0;k68Menu();
+ if(typeof RTCPeerConnection==='undefined')return rkFail('Online play is not available here. Open the game from its own website to play ranked.');
+ try{await olLib()}catch(e){return rkFail('Could not load the online library. Check your internet and try again.')}
+ if(!alive())return;RK.ap=await rkPeer();if(!alive())return;if(!RK.ap)return rkFail('Could not reach the matchmaking network. Try again.');
+ RK.ap.on('error',e=>{if(RK.pend&&e&&e.type==='peer-unavailable')RK.pend(null)});
+ const b0=rkBucket(k68St().r);let mine=false;
+ while(alive()){
+  const el=(Date.now()-RK.t0)/1000;RK.w=Math.min(8,Math.floor(el/8));k68Paint();
+  if(OL.on&&OL.order.length>=2)return;
+  const order=[];if(!mine)order.push(b0);
+  for(let k=1;k<=RK.w;k++){order.push(b0+k);if(!mine)order.push(b0-k)}
+  for(const b of order){
+   if(!alive())return;if(b<0||b>30)continue;if(mine&&OL.order.length>=2)break;
+   const got=await rkAsk(b);if(!alive())return;
+   if(got&&OL.order.length<2){
+    if(mine){try{RK.bk&&RK.bk.destroy()}catch(e){}RK.bk=null;olReset();OL.ranked=0;mine=false}
+    RK.state='joining';k68Paint();
+    const ok=await rkJoin(got.code,my,got.r,got.name);if(!alive())return;
+    if(ok){RK.state='found';RK.opp={name:got.name,r:got.r};try{RK.ap&&RK.ap.destroy()}catch(e){}RK.ap=null;olLobby();return}
+    RK.state='search';OL.ranked=0;if(OL.on)olReset();olPeerSetup();break}}
+  if(!alive())return;
+  if(!mine&&!OL.on){
+   const bp=await rkPeer(rkBid(b0));if(!alive()){try{bp&&bp.destroy()}catch(e){}return}
+   if(bp){const ok=await rkHostRoom();if(!alive()){try{bp.destroy()}catch(e){}return}if(ok){rkBeacon(bp);mine=true}else{try{bp.destroy()}catch(e){}}}}
+  await rkSleep(1200)}}
+function rkMatched(){if(RK.cd)return;RK.cd=1;RK.state='found';try{RK.bk&&RK.bk.destroy()}catch(e){}RK.bk=null;try{RK.ap&&RK.ap.destroy()}catch(e){}RK.ap=null;RK.on=0;
+ const o=OL.order.map(i=>OL.pl[i]).find(p=>p&&p.pid!==OL.me.pid);RK.opp={name:o?o.name:'Opponent',r:(OL.rt||{})[o&&o.pid]||1000};olLobby();
+ setTimeout(()=>{if(OL.on&&OL.ranked&&OL.role==='host'&&OL.order.length>=2&&!OL.go){OL.go=1;olBroadcast();olStart()}},3200)}
+// ---------- wiring into the online room code ----------
+{const k=olBroadcast;olBroadcast=function(){k.apply(this,arguments);try{if(OL.ranked&&OL.role==='host'&&OL.order.length>=2&&!OL.go&&!RK.cd)rkMatched()}catch(e){}}}
+{const k=olHostMsg;olHostMsg=function(c,d,sp){try{if(OL.ranked&&d&&d.t==='hello'){const pid=String(d.pid||'').slice(0,16);if(OL.order.length>=2&&!OL.pl[pid]){try{c.send({t:'full'})}catch(e){}setTimeout(()=>c.close(),300);return}OL.rt=OL.rt||{};OL.rt[pid]=Math.max(0,Math.min(4000,+d.r||1000))}}catch(e){}return k.apply(this,arguments)}}
+{const k=olState;olState=function(){const s=k.apply(this,arguments);if(OL.ranked){s.rk=1;s.rt=OL.rt||{}}return s}}
+{const k=olApply;olApply=function(m){try{if(m&&m.rk){OL.ranked=1;OL.rt=Object.assign({},OL.rt||{},m.rt||{});if(RK.state!=='found'&&OL.order.length<2){RK.state='found'}}}catch(e){}return k.apply(this,arguments)}}
+{const k=olReset;olReset=function(){k.apply(this,arguments);OL.ranked=0;OL.rated=null;RK.cd=0}}
+{const k=olRender;olRender=function(){if(OL.on&&OL.ranked&&!S.online){try{k68Paint()}catch(e){}return}return k.apply(this,arguments)}}
+{const k=olLobby;olLobby=function(){if(OL.ranked){RK.state='found';if(!RK.opp){const o=OL.order.map(i=>OL.pl[i]).find(p=>p&&p.pid!==OL.me.pid);RK.opp={name:o?o.name:'Opponent',r:(OL.rt||{})[o&&o.pid]||1000}}k68Menu();return}return k.apply(this,arguments)}}
+function rkCheck(){const L=OL.order.map(i=>OL.pl[i]).filter(Boolean);if(L.length<2)return;const n=olHoles(OL.cfg.len).length,mine=olMine(),op=L.find(p=>p.pid!==OL.me.pid);if(!mine||!op)return;
+ const full=a=>a&&a.length>=n&&a.slice(0,n).every(v=>v!=null),sum=a=>a.slice(0,n).reduce((x,y)=>x+y,0);if(!full(mine.scores)||!full(op.scores))return;
+ const tm=sum(mine.scores),to=sum(op.scores),sc=tm<to?1:tm>to?0:.5,opR=(OL.rt||{})[op.pid]||1000;OL.rated=Object.assign({sc,op:op.name,opR,tm,to},k68Apply(sc,opR,op.name));
+ toast((sc===1?'Ranked win ':sc===0?'Ranked loss ':'Ranked draw ')+(OL.rated.d>=0?'+':'')+OL.rated.d+' · '+OL.rated.r+' '+OL.rated.t,5000)}
+{const k=olTick;olTick=function(){k.apply(this,arguments);try{if(OL.ranked&&S.online&&!OL.rated)rkCheck()}catch(e){}}}
+{const k=olTable;olTable=function(){let h=k.apply(this,arguments);try{if(OL.ranked&&OL.rated){const r=OL.rated;h+=`<p class="k68res"><b>${r.sc===1?'You won':r.sc===0?'You lost':'Draw'}${r.why?' ('+esc(r.why)+')':''}</b> · ${r.d>=0?'+':''}${r.d} rating · now ${r.r} ${esc(r.t)}</p>`}else if(OL.ranked)h+='<p class="k68res">Ranked match. Your rating updates when both golfers finish.</p>'}catch(e){}return h}}
+// leaving a ranked round early counts as a loss; leaving the search just cancels it
+{const k=home;home=function(){try{if(OL.on&&OL.ranked&&S.online&&!OL.rated&&!OL.fin){const o=Object.entries(OL.rt||{}).find(x=>x[0]!==OL.me.pid),opR=o?o[1]:1000,op=OL.order.map(i=>OL.pl[i]).find(p=>p&&p.pid!==OL.me.pid);OL.rated=Object.assign({sc:0,op:op?op.name:'Opponent',opR,why:'You left'},k68Apply(0,opR,op?op.name:'Opponent','forfeit'))}if(RK.on||RK.state!=='idle')rkStop()}catch(e){}return k.apply(this,arguments)}}
+// ---------- screens ----------
+function k68Menu(){const s=k68St(),t=k68Tier(s.r),pr=t.nx?Math.max(0,Math.min(100,Math.round((s.r-t.lo)/(t.nx-t.lo)*100))):100,st=RK.state,el=Math.floor((Date.now()-RK.t0)/1000);
+ const last=s.last?`<p class="sm">Last match: ${s.last.sc===1?'won':s.last.sc===0?'lost':'drew'} against ${esc(s.last.op)} (${s.last.opR}) · ${s.last.d>=0?'+':''}${s.last.d}</p>`:'';
+ openMenu(`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Ranked online</h2></div>
+ <div class="k68hero" style="--c:${t.col}"><div class="k68k">Your rank</div><div class="k68t">${esc(t.name)}</div><div class="k68r">${s.r}<small> rating</small></div>
+ <div class="k68b"><i style="width:${pr}%"></i></div><div class="k68n">${t.nx?`${t.nx-s.r} to ${esc(t.nxName)}`:'Top tier'}${s.g<10?' · placement matches: '+s.g+' of 10 played':''}</div>
+ <div class="k68st"><div><b>${s.w}</b><span>Wins</span></div><div><b>${s.l}</b><span>Losses</span></div><div><b>${s.d}</b><span>Draws</span></div><div><b>${s.peak}</b><span>Peak</span></div></div></div>
+ <div id="k68s"></div>${last}
+ <div class="k68rules"><b>How ranked works</b><p>One on one, nine holes, stroke play on a random course. Everyone plays with the same gear: upgrades and ball effects are off. Lower total wins. You are matched with a golfer close to your rating, and the search widens the longer it takes. Win to climb, lose and you slip back. Leaving a round early counts as a loss.</p></div>`);k68Paint()}
+function k68Paint(){const el=M.querySelector('#k68s');if(!el)return;const st=RK.state,sec=Math.floor((Date.now()-RK.t0)/1000);let h='';
+ if(RK.msg&&st==='idle')h+=`<p class="k68err">${esc(RK.msg)}</p>`;
+ if(st==='idle')h+=`<button class="go" data-pk="rank:find">Find a match</button>`;
+ else if(st==='search'||st==='joining'){const w=(RK.w+1)*100;h+=`<div class="k68se"><div class="k68ring"></div><div><b>${st==='joining'?'Opponent found. Connecting…':'Searching for a golfer near '+k68St().r}</b><span>${sec}s · looking within ±${w} rating${sec>40?'. Few players are online right now, so this can take a while':''}</span></div></div><button class="alt" data-pk="rank:cancel">Cancel search</button>`}
+ else if(st==='found'&&RK.opp){const ct=OL.cfg&&COURSES[OL.cfg.ci];h+=`<div class="k68mf"><div class="k68k">Match found</div><div class="k68vs"><b>${esc(OL.me?OL.me.name:'You')}</b><i>vs</i><b>${esc(RK.opp.name)}</b></div><span>${esc(String(RK.opp.r))} rating${ct?' · '+esc(ct.name)+' · 9 holes':''}</span><span>${OL.role==='host'?'Starting in a moment…':'Waiting for the round to start…'}</span></div>`}
+ if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
+setInterval(()=>{if(RK.on&&M&&!M.hidden&&M.querySelector('#k68s'))k68Paint()},1000);
+{const k=pkAct;pkAct=function(a){if(a==='rank'){RK.msg='';if(!RK.on&&!OL.ranked)RK.state='idle';return k68Menu()}if(a==='rank:find')return rkStart();if(a==='rank:cancel'){rkStop();return k68Menu()}return k.apply(this,arguments)}}
+// Local multiplayer is replaced by ranked
+K39M[2]=['Ranked online','Matchmaking: 1v1 against golfers near your skill','rank'];K39A.rank='pk';
+{const k=home;home=function(){const r=k.apply(this,arguments);try{document.querySelectorAll('.home [data-go="mp"],#menu [data-go="mp"]').forEach(b=>{b.removeAttribute('data-go');b.setAttribute('data-pk','rank');const h=b.querySelector('.h'),d=b.querySelector('.d');if(h)h.textContent='Ranked online';if(d)d.textContent='1v1 matchmaking by skill'})}catch(e){}return r}}
+(function(){const st=document.createElement('style');st.textContent=`.k68hero{margin:6px 0 14px;padding:20px 22px;border-radius:22px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 26%,#0d1511),#0b120e 70%);box-shadow:0 12px 34px rgba(0,0,0,.35)}.k68k{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.75}.k68t{font-size:40px;font-weight:800;color:var(--c);line-height:1.05;text-transform:uppercase}.k68r{font-size:30px;font-weight:800}.k68r small{font-size:14px;opacity:.7;font-weight:600}.k68b{height:10px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;margin:10px 0 6px}.k68b i{display:block;height:100%;background:var(--c);border-radius:8px}.k68n{font-size:13px;opacity:.8}
+.k68st{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}.k68st div{padding:10px;border-radius:12px;background:rgba(255,255,255,.06);text-align:center}.k68st b{display:block;font-size:22px}.k68st span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.7}
+#k68s{margin:8px 0}#k68s .go{width:100%}.k68se{display:flex;align-items:center;gap:16px;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.06);margin-bottom:10px}.k68se b{display:block;font-size:18px}.k68se span{font-size:13px;opacity:.75}.k68ring{width:34px;height:34px;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:#e8c35a;animation:k68sp 1s linear infinite;flex:none}@keyframes k68sp{to{transform:rotate(360deg)}}
+.k68mf{padding:20px;border-radius:20px;background:linear-gradient(135deg,#1c3a2a,#10231a);border:1px solid rgba(232,195,90,.5);text-align:center}.k68vs{display:flex;justify-content:center;align-items:center;gap:14px;font-size:26px;margin:8px 0}.k68vs i{font-style:normal;opacity:.6;font-size:16px}.k68mf span{display:block;font-size:14px;opacity:.8;margin-top:4px}
+.k68err{color:#ff8a7a;font-weight:700}.k68rules{margin-top:14px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.04)}.k68rules p{margin:6px 0 0;font-size:14px;opacity:.85;text-transform:none;letter-spacing:0}.k68res{margin-top:10px;font-size:16px}`;document.head.appendChild(st)})();
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
