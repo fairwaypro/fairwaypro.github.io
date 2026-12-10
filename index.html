@@ -10330,7 +10330,7 @@ olJoin=async function(code){code=String(code||'').replace(/\D/g,'').slice(0,4);i
  setTimeout(()=>fail('Could not reach that room. Make sure your friend still has the room open, then try again.'),16000);
  pr.on('open',()=>{if(tok!==K82.joinTok){try{pr.destroy()}catch(e){}return}const c=pr.connect('fwp-'+code,{reliable:true});
   c.on('open',()=>{if(tok!==K82.joinTok||opened)return;opened=1;OL.on=1;OL.role='guest';OL.code=code;OL.hc=c;c.send({t:'hello',pid:OL.me.pid,name:OL.me.name});OL.tk=setInterval(olTick,1000);olLobby();try{toast('Joined room '+code,2200)}catch(e){}});
-  c.on('data',d=>{if(d&&d.t==='sync')olApply(d);else if(d&&d.t==='scrres')k66Res(d);else if(d&&(d.t==='busy'||d.t==='full')){olReset();OL.err=d.t==='busy'?'That round has already started.':'That room is full (4 players).';olMenu()}});
+  c.on('data',d=>{if(d&&d.t==='sync')olApply(d);else if(d&&d.t==='scrres')k66Res(d);else if(d&&(d.t==='shot'||d.t==='chat'))k83Msg(d);else if(d&&(d.t==='busy'||d.t==='full')){olReset();OL.err=d.t==='busy'?'That round has already started.':'That room is full (4 players).';olMenu()}});
   c.on('close',()=>{if(OL.on&&OL.role==='guest'&&OL.hc===c){toast('The host left the room',3000);if(!S.online){olReset();olMenu()}else{OL.hc=null}}});
   c.on('error',()=>fail('Connection failed. Try again.'))})};
 // bigger, clearer join box: big code entry and a status line
@@ -10424,6 +10424,198 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // start listening for friend requests and invites a moment after the game opens
 setTimeout(()=>{try{if(typeof tlTag==='function')k82Start()}catch(e){}},2500);
 {const k=home;home=function(){const r=k.apply(this,arguments);try{k82Badge()}catch(e){}return r}}
+
+// p83: online extras — see friends' shots on your hole, quick chat + emotes, friends leaderboard, friend tournaments.
+const K83={mk:{},col:['#ff5a4a','#56c8ff','#7dff4f','#ff6fb5','#ffd84a'],chat:['Nice shot!','Unlucky!','Great putt!','Let\'s go!','Good game!','Oops 😅','Hurry up 😂','Rematch?'],emo:['👏','🔥','😂','😮','😎','⛳','🏆','😭']};
+function k83Hole(){try{return S.holes[S.k]}catch(e){return-1}}
+function k83Send(m){try{if(!OL.on)return;m.pid=OL.me.pid;m.name=OL.me.name;if(OL.role==='host'){for(const k in OL.conns){try{OL.conns[k].send(m)}catch(e){}}k83Msg(m,1)}else if(OL.hc){OL.hc.send(m)}}catch(e){}}
+// everything a player sends goes through the host, which passes it on to everyone else
+{const k=olHostMsg;olHostMsg=function(c,d,sp){if(d&&(d.t==='shot'||d.t==='chat')){const id=Object.keys(OL.conns).find(x=>OL.conns[x]===c);if(!id)return;d.pid=id;d.name=(OL.pl[id]||{}).name||'Player';for(const k2 in OL.conns){if(k2!==id){try{OL.conns[k2].send(d)}catch(e){}}}k83Msg(d);return}return k.apply(this,arguments)}}
+function k83Msg(d,own){if(!d||!OL.on)return;if(own&&d.t!=='chat')return;
+ if(d.t==='chat'){const m=String(d.m||'').slice(0,40);if(!m)return;k83Bubble((own?'You':String(d.name||'Player').slice(0,16)),m);return}
+ if(d.t==='shot'){if(!S.online||d.pid===OL.me.pid)return;const i=Math.max(0,OL.order.indexOf(d.pid));
+  if(d.h===k83Hole()&&H&&!H.range&&isFinite(d.x)&&isFinite(d.z))k83Mark(d.pid,String(d.name||'Player').slice(0,16),+d.x,+d.z,K83.col[i%K83.col.length],!!d.in);
+  const what=d.in?(d.sc!=null?`holed out for ${d.sc}`:'holed out'):`${d.yd} yd${d.lie?', '+d.lie:''}`;k83Ticker(`${esc(String(d.name||'Player').slice(0,16))}: ${esc(what)}${d.h!==k83Hole()?' (hole '+(d.h+1)+')':''}`)}}
+// small coloured ball + name tag where a friend's ball is lying on your hole
+function k83Label(txt,colr){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='rgba(0,0,0,.55)';g.beginPath();if(g.roundRect)g.roundRect(4,8,248,48,24);else g.rect(4,8,248,48);g.fill();g.fillStyle=colr;g.beginPath();g.arc(32,32,11,0,6.3);g.fill();g.fillStyle='#fff';g.font='bold 26px Inter,Arial,sans-serif';g.textBaseline='middle';g.fillText(txt.slice(0,12),52,33);
+ const t=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(6,1.5,1);s.renderOrder=20;return s}
+function k83Mark(pid,name,x,z,colr,holedOut){try{let m=K83.mk[pid];if(holedOut){if(m){holeG.remove(m.g);delete K83.mk[pid]}return}
+  if(!m||m.g.parent!==holeG){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),new THREE.MeshBasicMaterial({color:colr}));const ring=new THREE.Mesh(new THREE.RingGeometry(.35,.5,24),new THREE.MeshBasicMaterial({color:colr,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;const l=k83Label(name,colr);l.position.y=2.4;g.add(b,ring,l);holeG.add(g);m=K83.mk[pid]={g,l}}
+  const y=probe(H,x,z).h;m.g.position.set(x,y+.12,z)}catch(e){}}
+{const k=startHole;startHole=function(){K83.mk={};return k.apply(this,arguments)}}
+// send each of my shots
+{const k=trackShot;trackShot=function(sh,s,holedOut){const r=k.apply(this,arguments);try{if(S.online&&OL.on&&H&&!H.range){const b=ball.position,p=S.players&&S.players[0];const nm={[FAIR]:'fairway',[GREEN]:'green',[ROUGH]:'rough',[HEAVY]:'deep rough',[SAND]:'bunker',[FRINGE]:'fringe',[TEE]:'tee'};
+  const yd=sh&&sh.k83f?Math.round(Math.hypot(b.x-sh.k83f.x,b.z-sh.k83f.z)*1.0936):null;k83Send({t:'shot',h:k83Hole(),x:+b.x.toFixed(2),z:+b.z.toFixed(2),in:holedOut?1:0,yd:yd!=null?yd:'',lie:nm[s]||'',sc:holedOut&&p?p.strokes:null})}}catch(e){}return r}}
+// remember where each shot started so the distance can be shared
+{const k=shoot;shoot=function(){try{if(S.online)S.k83f={x:ball.position.x,z:ball.position.z}}catch(e){}const r=k.apply(this,arguments);try{if(S.shot&&S.k83f)S.shot.k83f=S.k83f}catch(e){}return r}}
+// ---- ticker + chat bubbles ----
+function k83Css(){if(document.getElementById('k83css'))return;const s=document.createElement('style');s.id='k83css';s.textContent=`
+#k83tk{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 6px);z-index:8500;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+#k83tk div{background:rgba(10,24,18,.82);color:#fff;font:600 12px Inter,sans-serif;padding:5px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.18);animation:k82in .2s ease-out}
+#k83bub{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 150px);z-index:8500;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:250px}
+#k83bub div{background:#fff;color:#14251b;border-radius:14px 14px 14px 4px;padding:7px 11px;font:600 14px Inter,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);animation:k82in .2s ease-out}#k83bub small{display:block;font-size:10px;opacity:.6;letter-spacing:.06em}
+#k83cb{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 100px);z-index:8400;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,24,18,.8);color:#fff;font-size:20px;cursor:pointer}
+#k83cp{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 152px);z-index:8600;width:min(300px,calc(100vw - 20px));background:rgba(10,24,18,.96);border:1px solid rgba(247,213,116,.5);border-radius:14px;padding:10px}
+#k83cp .e{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-bottom:8px}#k83cp .e button{font-size:22px;background:none;border:0;cursor:pointer;padding:4px}
+#k83cp .q{display:grid;grid-template-columns:1fr 1fr;gap:5px}#k83cp .q button{padding:8px 6px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;font:600 12.5px Inter,sans-serif;cursor:pointer}`;document.head.appendChild(s)}
+function k83Ticker(html){k83Css();let w=document.getElementById('k83tk');if(!w){w=document.createElement('div');w.id='k83tk';document.body.appendChild(w)}const d=document.createElement('div');d.innerHTML=html;w.appendChild(d);while(w.children.length>3)w.firstChild.remove();setTimeout(()=>d.remove(),5000)}
+function k83Bubble(who,m){k83Css();let w=document.getElementById('k83bub');if(!w){w=document.createElement('div');w.id='k83bub';document.body.appendChild(w)}const d=document.createElement('div');d.innerHTML=`<small>${esc(who)}</small>${esc(m)}`;w.appendChild(d);while(w.children.length>4)w.firstChild.remove();setTimeout(()=>d.remove(),5000)}
+function k83ChatBtn(){const show=!!(OL.on&&(S.online||(M&&!M.hidden&&M.querySelector('#ollobby'))));let b=document.getElementById('k83cb');
+ if(!show){if(b)b.remove();const p=document.getElementById('k83cp');if(p)p.remove();return}
+ if(!b){k83Css();b=document.createElement('button');b.id='k83cb';b.title='Quick chat';b.setAttribute('aria-label','Quick chat');b.textContent='💬';b.onclick=e=>{e.stopPropagation();k83ChatPanel()};document.body.appendChild(b)}}
+function k83ChatPanel(){let p=document.getElementById('k83cp');if(p){p.remove();return}p=document.createElement('div');p.id='k83cp';
+ p.innerHTML=`<div class="e">${K83.emo.map(e=>`<button data-m="${e}">${e}</button>`).join('')}</div><div class="q">${K83.chat.map(c=>`<button data-m="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
+ p.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;e.stopPropagation();const now=Date.now();if(K83.lastC&&now-K83.lastC<1500)return;K83.lastC=now;k83Send({t:'chat',m:b.dataset.m});p.remove()};document.body.appendChild(p)}
+setInterval(()=>{try{k83ChatBtn()}catch(e){}},700);
+// ---- best scores per course (shared with friends) ----
+function k83Best(){return LS.get('fp_k83best',{})}
+function k83PushBest(){try{if(!K82.up)return;k82Pub('best/'+tlTag(),{n:k82Nm(),b:k83Best(),t:Date.now()},true)}catch(e){}}
+{const k=endRound;endRound=function(t){const r=k.apply(this,arguments);try{const me=S.players&&S.players[0];if(me&&S.holes&&S.holes.length>=9&&S.mode!=='range'&&S.mode!=='party'){const sc=S.holes.map((h,i)=>me.scores[i]);
+  if(sc.every(v=>Number.isInteger(v))){const pars=COURSES[S.ci].pars,tot=sc.reduce((a,b)=>a+b,0),par=S.holes.reduce((a,h)=>a+pars[h],0),tp=tot-par,key=S.holes.length>=18?0:1;
+   const B=k83Best(),cur=B[S.ci]||[null,null];let better=cur[key]==null||tp<cur[key];if(better){cur[key]=tp;B[S.ci]=cur;LS.set('fp_k83best',B);k82Start();k82Bus().then(k83PushBest).catch(()=>{})}
+   if(S.k83t)k83PostTour(S.k83t,tot,tp)}}}catch(e){}S.k83t=null;return r}}
+setTimeout(()=>{try{k82Bus().then(k83PushBest).catch(()=>{})}catch(e){}},5000);
+function k83Fmt(v){return v==null?'—':v===0?'E':v>0?'+'+v:String(v)}
+async function k83Board(ci){const fr=LS.get('fp_tlfr',[]),me=tlTag();const rows=[{t:me,n:k82Nm()+' (you)',b:(k83Best()[ci]||[null,null])}];
+ try{await k82Bus();const got=await Promise.all(fr.map(t=>k82Get('best/'+t,1800)));got.forEach((m,i)=>{rows.push({t:fr[i],n:(m&&m.n)||K82.names[fr[i]]||fr[i],b:(m&&m.b&&m.b[ci])||[null,null]})})}catch(e){fr.forEach(t=>rows.push({t,n:K82.names[t]||t,b:[null,null]}))}
+ const val=r=>r.b[0]!=null?r.b[0]:r.b[1]!=null?1000+r.b[1]:1e9;rows.sort((a,b)=>val(a)-val(b));return rows}
+async function k83BoardMenu(ci){ci=ci==null?(LS.get('fp_k83bci',0)|0):ci;LS.set('fp_k83bci',ci);
+ openMenu(`<div class="hdr"><button class="back" data-pk="friends" aria-label="Back">‹</button><h2>Friends leaderboard</h2></div><select id="k83ci" style="font:inherit;padding:10px;border-radius:9px;width:100%">${COURSES.slice(0,NC).map((c,i)=>`<option value="${i}"${i===ci?' selected':''}>${esc(c.name)}</option>`).join('')}</select><div id="k83bd"><p class="sm">Loading…</p></div>`);
+ M.querySelector('#k83ci').onchange=e=>k83BoardMenu(+e.target.value);const rows=await k83Board(ci);const d=M.querySelector('#k83bd');if(!d)return;
+ d.innerHTML=`<table class="pkt" style="width:100%;margin-top:10px"><tr><th style="text-align:left">#</th><th style="text-align:left">Player</th><th>Best 18</th><th>Best 9</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td style="text-align:center"><b>${k83Fmt(r.b[0])}</b></td><td style="text-align:center">${k83Fmt(r.b[1])}</td></tr>`).join('')}</table><p class="sm" style="margin-top:8px">Best scores to par from 9 and 18-hole rounds. Your friends' scores update when they have the game open.</p>`}
+// ---- friend tournaments ----
+function k83Tours(){return LS.get('fp_k83t',[]).filter(t=>t&&t.code)}
+function k83SaveTours(a){LS.set('fp_k83t',a.slice(-12))}
+function k83Code(){return Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('')}
+function k83TourMenu(msg){const T=k83Tours(),now=Date.now();
+ openMenu(`<div class="hdr"><button class="back" data-pk="friends" aria-label="Back">‹</button><h2>Friend tournaments</h2></div>
+ <p class="sm">Make a tournament on one course, share the 5-letter code, and everyone plays their round any time before it ends. Lowest score wins the trophy and 500 coins.</p>${msg?`<p style="color:#F7D574;font-weight:700">${esc(msg)}</p>`:''}
+ <div class="mbtns"><button class="mb primary" data-pk="k83:tnew"><div class="h">Create a tournament</div><div class="d">Pick the course, holes and how many days</div></button></div>
+ <h3>Join with a code</h3><div class="names"><input id="k83tc" maxlength="5" placeholder="CODE" style="text-transform:uppercase;letter-spacing:.3em;font-weight:700;font-size:24px;text-align:center"></div><div class="mbtns" style="margin-top:8px"><button class="mb" data-pk="k83:tjoin"><div class="h">Join tournament</div></button></div>
+ <h3>Your tournaments</h3>${T.length?T.slice().reverse().map(t=>`<div class="card" style="margin-top:6px"><b>${esc(t.name)}</b> <span class="sm">${esc(t.code)} · ${esc(COURSES[t.ci]?COURSES[t.ci].name:'')} · ${t.len==='18'?'18 holes':'9 holes'} · ${t.end>now?'ends in '+k83Left(t.end):'finished'}</span><div class="mbtns" style="margin-top:6px">${t.end>now?`<button class="mb primary" data-pk="k83:tplay:${t.code}"><div class="h">${t.mine?'Play again':'Play my round'}</div></button>`:''}<button class="mb" data-pk="k83:tview:${t.code}"><div class="h">Leaderboard</div></button></div></div>`).join(''):'<p class="sm">None yet.</p>'}`)}
+function k83Left(e){const m=Math.max(0,e-Date.now())/60000;return m>=1440?Math.round(m/1440)+' days':m>=60?Math.round(m/60)+' h':Math.ceil(m)+' min'}
+function k83TourNew(){K83.nt=K83.nt||{ci:SU.ci||0,len:'9',days:3};const n=K83.nt;
+ openMenu(`<div class="hdr"><button class="back" data-pk="k83:tours" aria-label="Back">‹</button><h2>New tournament</h2></div>
+ <h3>Name</h3><div class="names"><input id="k83tn" maxlength="24" value="${esc(n.name||(k82Nm()+"'s Classic"))}"></div>
+ <h3>Course</h3><select id="k83tci" style="font:inherit;padding:10px;border-radius:9px;width:100%">${COURSES.slice(0,NC).map((c,i)=>`<option value="${i}"${i===n.ci?' selected':''}>${esc(c.name)}</option>`).join('')}</select>
+ <h3>Holes</h3>${[['9','Front 9'],['18','18 holes']].map(([k,l])=>`<button class="${n.len===k?'on':''}" data-pk="k83:tlen:${k}">${l}</button>`).join('')}
+ <h3>Ends in</h3>${[1,2,3,5,7].map(d=>`<button class="${n.days===d?'on':''}" data-pk="k83:tdays:${d}">${d} day${d>1?'s':''}</button>`).join('')}
+ <div class="mact"><button class="p" data-pk="k83:tmake">Create tournament</button></div>`);
+ const ci=M.querySelector('#k83tci');ci.onchange=()=>{n.ci=+ci.value};const nm=M.querySelector('#k83tn');nm.oninput=()=>{n.name=nm.value}}
+async function k83TourMake(){const n=K83.nt;const code=k83Code(),t={code,ci:n.ci,len:n.len,end:Date.now()+n.days*86400000,name:String(n.name||(k82Nm()+"'s Classic")).replace(/[<>]/g,'').slice(0,24),host:tlTag()};
+ try{await k82Bus()}catch(e){return k83TourMenu('Could not reach the online service. Open fairwaypro.github.io and try again.')}
+ k82Pub('tour/'+code+'/_meta',t,true);const a=k83Tours();a.push(t);k83SaveTours(a);k83TourMenu('Tournament '+code+' created. Share the code with your friends.')}
+async function k83TourJoin(code){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==5)return k83TourMenu('Enter the 5-letter code.');
+ if(k83Tours().some(t=>t.code===code))return k83TourMenu('You are already in '+code+'.');
+ openMenu(`<div class="hdr"><button class="back" data-pk="k83:tours" aria-label="Back">‹</button><h2>Friend tournaments</h2></div><p class="sm">Looking up ${esc(code)}…</p>`);
+ try{await k82Bus()}catch(e){return k83TourMenu('Could not reach the online service.')}
+ const m=await k82Get('tour/'+code+'/_meta',3000);if(!m||m.code!==code||!(m.ci>=0&&m.ci<NC))return k83TourMenu('No tournament with code '+code+'.');
+ const a=k83Tours();a.push({code,ci:m.ci|0,len:m.len==='18'?'18':'9',end:+m.end||0,name:String(m.name||'Tournament').replace(/[<>]/g,'').slice(0,24),host:String(m.host||'')});k83SaveTours(a);k83TourMenu('Joined '+(m.name||code)+'!')}
+function k83TourPlay(code){const t=k83Tours().find(x=>x.code===code);if(!t)return;if(t.end<=Date.now())return k83TourView(code);
+ Object.assign(SU,{gsp:'med',firm:'med',pins:'tournament',mull:0});closeMenu&&closeMenu();S.mode='quick';S.daily=null;S.chal=null;S.online=0;S.ci=t.ci;S.holes=t.len==='18'?[...Array(18).keys()]:[0,1,2,3,4,5,6,7,8];S.wx='sunny';S.opp=1;S.np=1;S.names=[k82Nm(),'Player 2','Player 3','Player 4'];ball.visible=true;
+ startRound();S.k83t=code;toast(t.name+' · your round counts',2600)}
+function k83PostTour(code,tot,tp){const a=k83Tours(),t=a.find(x=>x.code===code);if(!t||t.end<=Date.now())return;if(t.best==null||tp<t.best)t.best=tp;t.mine=1;k83SaveTours(a);
+ k82Bus().then(()=>k82Pub('tour/'+code+'/'+tlTag(),{n:k82Nm(),tp:t.best,t:Date.now()},true)).catch(()=>{});setTimeout(()=>toast('Tournament score posted: '+k83Fmt(t.best),2600),1500)}
+async function k83TourView(code){const t=k83Tours().find(x=>x.code===code);if(!t)return;
+ openMenu(`<div class="hdr"><button class="back" data-pk="k83:tours" aria-label="Back">‹</button><h2>${esc(t.name)}</h2></div><p class="sm">${esc(COURSES[t.ci].name)} · ${t.len==='18'?'18 holes':'Front 9'} · code ${esc(code)} · ${t.end>Date.now()?'ends in '+k83Left(t.end):'finished'}</p><div id="k83tv"><p class="sm">Loading scores…</p></div>`);
+ const rows={};try{await k82Bus();await new Promise(res=>{const un=k82Sub('tour/'+code+'/+',(m,tp)=>{const who=tp.split('/')[2];if(who==='_meta'||!m||!Number.isFinite(+m.tp))return;rows[who]={n:String(m.n||who).slice(0,16),tp:+m.tp}});setTimeout(()=>{un();res()},2200)})}catch(e){}
+ if(t.best!=null)rows[tlTag()]={n:k82Nm()+' (you)',tp:t.best};const L=Object.entries(rows).sort((a,b)=>a[1].tp-b[1].tp);
+ const d=M.querySelector('#k83tv');if(!d)return;const done=t.end<=Date.now();
+ d.innerHTML=L.length?`<table class="pkt" style="width:100%"><tr><th style="text-align:left">#</th><th style="text-align:left">Player</th><th>Score</th></tr>${L.map(([k,r],i)=>`<tr><td>${i===0&&done?'🏆':i+1}</td><td>${esc(r.n)}</td><td style="text-align:center"><b>${k83Fmt(r.tp)}</b></td></tr>`).join('')}</table>`:'<p class="sm">No scores yet. Be the first!</p>';
+ if(done&&L.length&&L[0][0]===tlTag()&&!t.won){const a=k83Tours(),x=a.find(y=>y.code===code);x.won=1;k83SaveTours(a);const P=prof();P.money=(P.money||0)+500;LS.set('fp_career',P);const tr=LS.get('fp_k83tro',[]);tr.push({n:t.name,c:COURSES[t.ci].name,d:Date.now()});LS.set('fp_k83tro',tr);
+  d.insertAdjacentHTML('afterbegin','<div class="card" style="border-color:#F7D574;margin-bottom:10px"><b>🏆 You won!</b> The trophy is yours and 500 coins have been added.</div>')}}
+// ---- friends page: buttons for the leaderboard and tournaments ----
+{const k=k28Friends;k28Friends=function(){const r=k.apply(this,arguments);const add=()=>{try{const h=M.querySelector('.hdr');if(!M.hidden&&h&&/Friends$/.test(h.textContent.trim())&&!M.querySelector('#k83fb')){h.insertAdjacentHTML('afterend',`<div id="k83fb" class="mbtns" style="margin:10px 0"><button class="mb primary" data-pk="k83:board"><div class="h">🏅 Friends leaderboard</div><div class="d">Best scores on every course</div></button><button class="mb" data-pk="k83:tours"><div class="h">🏆 Friend tournaments</div><div class="d">Play the same course, lowest score wins</div></button></div>`)}}catch(e){}};add();setTimeout(add,300);setTimeout(add,1500);setTimeout(add,3500);return r}}
+{const k=pkAct;pkAct=function(a){if(typeof a==='string'&&a.startsWith('k83:')){const[,c,v]=a.split(':');
+  if(c==='board')return k83BoardMenu();if(c==='tours')return k83TourMenu();if(c==='tnew')return k83TourNew();
+  if(c==='tlen'){K83.nt.len=v;return k83TourNew()}if(c==='tdays'){K83.nt.days=+v;return k83TourNew()}if(c==='tmake')return k83TourMake();
+  if(c==='tjoin'){const i=M.querySelector('#k83tc');return k83TourJoin(i?i.value:'')}if(c==='tplay')return k83TourPlay(v);if(c==='tview')return k83TourView(v);return}
+ return k.apply(this,arguments)}}
+
+// p84: gameplay — course difficulty rebalance, swing style + putting help in Game options and on the Play panel.
+// Test bot to-par before: Hunt Hollow +5 (too easy for a course famous for small fast greens), Heron Marsh +35 (hardest).
+{const k=genHole;genHole=function(ci,hi){const H=k.apply(this,arguments);try{if(H&&!H.range&&!H.k84&&H.fwW&&COURSES[ci]){const th=COURSES[ci].theme;
+  if(th==='myopia'){H.fwW*=.82;H.k84=1}else if(th==='sawgrass'){H.fwW*=1.12;H.k84=1}}}catch(e){}return H}}
+// ---- Swing & putting options ----
+try{K2OPT.unshift(['Swing & putting',[['k84sw','Swing style',[[0,'Pull and flick'],[1,'3-tap meter']]],['k84pa','Putting help',[[2,'Easy: line + grid'],[1,'Normal: grid only'],[0,'Pro: no help']]]]])}catch(e){}
+function k84Sync(){try{if(O2.k84sw==null)O2.k84sw=S.swing3?1:0;if(O2.k84pa==null)O2.k84pa=S.assist?2:1}catch(e){}}
+function k84Apply(){try{S.swing3=+O2.k84sw===1;LS.set('fp_sw3',S.swing3);const p=+O2.k84pa;S.assist=p===2?1:0;LS.set('fp_assist',S.assist);S.k84grid=p>=1;if(S.club===13)S.grid=S.k84grid;try{updPreview();updHUD()}catch(e){}}catch(e){}}
+k84Sync();
+{const k=o2set;o2set=function(key,v){const r=k.apply(this,arguments);if(key==='k84sw'||key==='k84pa'){k84Apply();try{k39Sync()}catch(e){}}return r}}
+// the game's options click handler may write O2 directly: catch that too
+let K84l=null;setInterval(()=>{try{const a=+O2.k84sw===1,b=+O2.k84pa;if(a!==!!S.swing3||(b===2)!==!!S.assist||(K84l!==b)){K84l=b;k84Apply()}}catch(e){}},800);
+// putting help Normal/Easy: show the green grid automatically when the putter comes out
+{const k=prepareShot;prepareShot=function(){const r=k.apply(this,arguments);try{if(O2.k84pa!=null&&S.club===13){S.grid=+O2.k84pa>=1;updPreview()}}catch(e){}return r}}
+// Play panel: show the current swing style and putting help, with a quick way to change them
+{const k=k39Sync;k39Sync=function(){k.apply(this,arguments);try{const g=document.querySelector('.k82gm');if(!g)return;let l=g.querySelector('.k84o');if(!l){l=document.createElement('button');l.className='k84o';l.style.cssText='display:block;width:100%;margin-top:8px;background:none;border:0;color:#fff;opacity:.8;font:500 12px Inter,sans-serif;cursor:pointer;text-align:center;text-decoration:underline;text-transform:none!important;letter-spacing:0!important;text-underline-offset:3px';l.onclick=e=>{e.stopPropagation();try{k2OptMenu()}catch(x){}};g.appendChild(l)}
+  l.textContent=`Swing: ${+O2.k84sw===1?'3-tap meter':'pull and flick'} · Putting help: ${['Pro','Normal','Easy'][+O2.k84pa|0]||'Normal'} · change`}catch(e){}}}
+
+// p85: more outfit colours, hair colours, balls and tracers; Celebrations you buy with coins (play when you birdie or better).
+try{COLS.push('#2f6db5','#00a3a3','#7a1020','#556b2f','#ff4d6d','#b0e0a8','#f5f0e1','#3a2463','#ffb347','#9fb8d0')}catch(e){}
+try{HAIRC.push('#e8e4d8','#d9a066','#3b2a6b')}catch(e){}
+try{BALLC.push('#ffd23f','#b98cf0','#ff3b3b');TRAC.push('#ffd23f','#b98cf0','#ffffff')}catch(e){}
+const K85C=[{id:'confetti',n:'Confetti burst',d:'A pop of colour over the cup',p:300,e:'🎉'},{id:'fire',n:'Fireworks',d:'Rockets over the green',p:600,e:'🎆'},{id:'gold',n:'Gold rain',d:'Shimmering gold falls around the flag',p:900,e:'✨'},{id:'birds',n:'Flyover',d:'A flock of doves takes off',p:450,e:'🕊️'}];
+function k85St(){const o=LS.get('fp_k85',{own:[],eq:''});if(!Array.isArray(o.own))o.own=[];return o}
+function k85Menu(msg){const o=k85St(),P=prof(),bal=Math.round(P.money||0);
+ openMenu(`<div class="hdr"><button class="back" data-pk="hub:shop" aria-label="Back">‹</button><h2>Celebrations</h2></div><p class="sm">Plays when you make a birdie or better. You have <b>${bal.toLocaleString('en-US')}</b> coins.</p>${msg?`<p style="color:#F7D574;font-weight:700">${esc(msg)}</p>`:''}
+ ${K85C.map(c=>{const own=o.own.includes(c.id),eq=o.eq===c.id;return`<div class="card" style="margin-top:8px;display:flex;align-items:center;gap:12px"><span style="font-size:30px">${c.e}</span><div style="flex:1;min-width:0"><b>${esc(c.n)}</b><div class="sm">${esc(c.d)}</div></div><div style="display:flex;flex-direction:column;gap:6px;flex:none">${own?`<button class="mb${eq?' primary':''}" style="padding:7px 12px;min-height:0;font-size:13px;width:auto" data-pk="k85:eq:${c.id}">${eq?'Equipped':'Equip'}</button><button class="mb" style="padding:7px 12px;min-height:0;font-size:13px;width:auto" data-pk="k85:try:${c.id}">Preview</button>`:`<button class="mb primary" style="padding:7px 12px;min-height:0;font-size:13px;width:auto" data-pk="k85:buy:${c.id}">${c.p} coins</button><button class="mb" style="padding:7px 12px;min-height:0;font-size:13px;width:auto" data-pk="k85:try:${c.id}">Preview</button>`}</div></div>`}).join('')}
+ ${o.eq?'<div class="mbtns" style="margin-top:10px"><button class="mb" data-pk="k85:eq:"><div class="h">Turn celebrations off</div></button></div>':''}`)}
+// particle bursts at the cup
+function k85Play(id,at){try{if(!scene||!THREE)return;const p=at||(H&&H.pin)||{x:0,z:0},y0=(H?probe(H,p.x,p.z).h:0);const N=id==='gold'?260:id==='fire'?220:id==='birds'?14:180;
+  const g=new THREE.BufferGeometry(),pos=new Float32Array(N*3),colr=new Float32Array(N*3),vel=[];const C=new THREE.Color();
+  for(let i=0;i<N;i++){const a=Math.random()*6.283,r=Math.random();let vx,vy,vz,x=p.x,y=y0+.3,z=p.z;
+   if(id==='gold'){x+=Math.cos(a)*r*7;z+=Math.sin(a)*r*7;y=y0+8+Math.random()*6;vx=0;vy=-1.2-Math.random()*1.5;vz=0;C.set(Math.random()<.5?'#ffd23f':'#fff1a8')}
+   else if(id==='fire'){const b=Math.floor(i/55),bx=p.x+(b%2?6:-6)*(b>1?.5:1),bz=p.z+(b>1?5:-3);x=bx;z=bz;y=y0+14+b;const u=Math.random()*2-1,s=Math.sqrt(1-u*u);vx=Math.cos(a)*s*7;vy=u*7;vz=Math.sin(a)*s*7;C.setHSL((b*.27+.05)%1,1,.6)}
+   else if(id==='birds'){x+=Math.cos(a)*2;z+=Math.sin(a)*2;y=y0+1;vx=Math.cos(a)*3;vy=4+Math.random()*2;vz=Math.sin(a)*3;C.set('#ffffff')}
+   else{vx=Math.cos(a)*(2+r*4);vz=Math.sin(a)*(2+r*4);vy=6+Math.random()*6;C.setHSL(Math.random(),.9,.6)}
+   pos.set([x,y,z],i*3);colr.set([C.r,C.g,C.b],i*3);vel.push([vx,vy,vz])}
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(colr,3));
+  const m=new THREE.PointsMaterial({size:id==='birds'?.9:id==='gold'?.22:.3,vertexColors:true,transparent:true,opacity:1,depthWrite:false});const pts=new THREE.Points(g,m);pts.frustumCulled=false;scene.add(pts);
+  let t=0,last=performance.now();const grav=id==='gold'?0:id==='birds'?-.5:9;const step=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+   for(let i=0;i<N;i++){const v=vel[i];v[1]-=grav*dt;if(id==='confetti'){v[0]*=.985;v[2]*=.985;if(v[1]<-2.5)v[1]=-2.5}if(id==='fire'){v[0]*=.97;v[2]*=.97}pos[i*3]+=v[0]*dt;pos[i*3+1]+=v[1]*dt;pos[i*3+2]+=v[2]*dt;if(id==='gold'&&pos[i*3+1]<y0)pos[i*3+1]=y0+8}
+   g.attributes.position.needsUpdate=true;m.opacity=Math.max(0,1-Math.max(0,t-2.2)/1);if(t<3.3)requestAnimationFrame(step);else{scene.remove(pts);g.dispose();m.dispose()}};requestAnimationFrame(step);
+  try{if(id==='fire'&&typeof sfx!=='undefined'&&sfx.cheer)sfx.cheer()}catch(e){}}catch(e){}}
+{const k=holed;holed=function(){const p=(function(){try{return S.players[S.pi]}catch(e){return null}})();const r=k.apply(this,arguments);try{const o=k85St();if(o.eq&&p&&(p.me||!p.ai)&&H&&!H.range&&p.strokes-H.par<0)setTimeout(()=>k85Play(o.eq),250)}catch(e){}return r}}
+try{K25.hubs.shop[2].push(['k85:menu','Celebrations','Confetti and fireworks when you birdie'])}catch(e){}
+{const k=pkAct;pkAct=function(a){if(typeof a==='string'&&a.startsWith('k85:')){const[,c,v]=a.split(':');const o=k85St();
+  if(c==='menu')return k85Menu();
+  if(c==='buy'){const it=K85C.find(x=>x.id===v),P=prof();if(!it||o.own.includes(v))return k85Menu();if((P.money||0)<it.p)return k85Menu('Not enough coins yet. Play rounds and tournaments to earn more.');P.money-=it.p;LS.set('fp_career',P);o.own.push(v);o.eq=v;LS.set('fp_k85',o);return k85Menu(it.n+' unlocked and equipped!')}
+  if(c==='eq'){if(v&&!o.own.includes(v))return;o.eq=v||'';LS.set('fp_k85',o);return k85Menu()}
+  if(c==='try'){closeMenu&&closeMenu();setTimeout(()=>{const at=H&&!H.range?H.pin:(ball&&ball.position)||null;k85Play(v,at?{x:at.x,z:at.z+(H&&!H.range?0:-8)}:null);setTimeout(k85Menu,3600)},200);return}
+  return}return k.apply(this,arguments)}}
+
+// p86: weather you can see — falling rain, snow in winter, and floodlight towers for night golf.
+const K86={pts:null,kind:'',last:0,lights:null};
+function k86Want(){try{if(!H||H.range)return'';if(WXK==='rain')return'rain';if(H.seas2==='winter'||WXK==='snow')return'snow';return''}catch(e){return''}}
+function k86Clear(){if(K86.pts){try{scene.remove(K86.pts);K86.pts.geometry.dispose();K86.pts.material.dispose()}catch(e){}K86.pts=null;K86.kind=''}}
+function k86Make(kind){k86Clear();const N=kind==='rain'?(Q>1?1600:800):(Q>1?1400:700),g=new THREE.BufferGeometry();
+ if(kind==='rain'){const p=new Float32Array(N*6);for(let i=0;i<N;i++){const x=(Math.random()-.5)*70,y=Math.random()*34,z=(Math.random()-.5)*70;p.set([x,y,z,x+.05,y+.9,z],i*6)}g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  K86.pts=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xb9c6d4,transparent:true,opacity:.42,depthWrite:false}))}
+ else{const p=new Float32Array(N*3);for(let i=0;i<N;i++)p.set([(Math.random()-.5)*70,Math.random()*30,(Math.random()-.5)*70],i*3);g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  K86.pts=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.22,transparent:true,opacity:.95,depthWrite:false}))}
+ K86.pts.frustumCulled=false;K86.pts.renderOrder=5;K86.kind=kind;scene.add(K86.pts)}
+function k86Tick(now){requestAnimationFrame(k86Tick);try{const want=k86Want();if(want!==K86.kind){if(want)k86Make(want);else k86Clear()}if(!K86.pts||!cam)return;
+  const dt=Math.min(.05,(now-(K86.last||now))/1000);K86.last=now;const c=cam.position,a=K86.pts.geometry.attributes.position,p=a.array,rain=K86.kind==='rain',st=rain?6:3,fall=rain?26:1.4,t=now/1000;
+  K86.pts.position.set(Math.round(c.x),Math.round(c.y)-12,Math.round(c.z));
+  for(let i=0;i<p.length;i+=st){let y=p[i+1]-fall*dt;if(!rain){p[i]+=Math.sin(t+i)*.3*dt;p[i+2]+=Math.cos(t*.8+i)*.3*dt}if(y<0){y+=34;if(!rain){p[i]=(Math.random()-.5)*70;p[i+2]=(Math.random()-.5)*70}}p[i+1]=y;if(rain){p[i+4]=y+.9}}
+  a.needsUpdate=true}catch(e){}}
+requestAnimationFrame(k86Tick);
+// floodlight towers at night along the hole
+function k86Lights(){try{if(K86.lights){if(K86.lights.parent)K86.lights.parent.remove(K86.lights);K86.lights=null}if(!H||H.range||!holeG||WXK!=='night')return;
+ const G=new THREE.Group(),pm=new THREE.MeshStandardMaterial({color:0x8a8f96,roughness:.6,metalness:.5}),hm=new THREE.MeshBasicMaterial({color:0xfff6dc}),pg=new THREE.CylinderGeometry(.22,.32,24,8),hg=new THREE.BoxGeometry(3.2,1.2,.6);
+ const n=Math.max(3,Math.min(6,Math.round(H.len/90)+1));for(let i=0;i<n;i++){const s=H.len*(.04+.92*i/(n-1)),q=H.path.reduce((a,b)=>Math.abs(b.s-s)<Math.abs(a.s-s)?b:a),side=i%2?1:-1,lat=hw(H,q.s)+20,x=q.x+q.dz*lat*side,z=q.z-q.dx*lat*side,y=probe(H,x,z).h;
+  const pole=new THREE.Mesh(pg,pm);pole.position.set(x,y+12,z);const head=new THREE.Mesh(hg,hm);head.position.set(x,y+24.4,z);head.lookAt(q.x,y+10,q.z);G.add(pole,head);
+  if(i<4){const L=new THREE.PointLight(0xfff1d0,1.5,170,1.4);L.position.set(x-q.dz*side*4,y+23,z+q.dx*side*4);G.add(L)}}
+ holeG.add(G);K86.lights=G}catch(e){}}
+{const k=build3D;build3D=function(){const r=k.apply(this,arguments);try{k86Lights()}catch(e){}return r}}
+{const k=applyWeather;applyWeather=function(w){const r=k.apply(this,arguments);try{k86Lights()}catch(e){}return r}}
+
+// p87: smoother play on slower devices — if a round runs below ~28 fps for a while, drop graphics to Medium once and say so.
+const K87={f:0,t0:0,done:LS.get('fp_k87',0),low:0};
+function k87Tick(now){requestAnimationFrame(k87Tick);try{if(K87.done||Q<=1||!H||H.range||document.hidden||!(S.phase==='ready'||S.phase==='flight'||S.phase==='aim')){K87.f=0;K87.t0=now;return}
+  K87.f++;const el=now-K87.t0;if(el<4000)return;const fps=K87.f*1000/el;K87.f=0;K87.t0=now;K87.low=fps<28?K87.low+1:0;
+  if(K87.low>=3){K87.done=1;LS.set('fp_k87',1);Q=1;LS.set('fp_q',Q);applyQuality();toast('Switched graphics to Medium so the game runs smoother. Change it any time in Settings.',4200)}}catch(e){}}
+requestAnimationFrame(k87Tick);
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
