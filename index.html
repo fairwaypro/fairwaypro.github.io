@@ -6197,7 +6197,7 @@ function k73Forest(){if(!H||H.range||!holeG)return;const th=H.th;let kinds=(th.t
  holeG.children.forEach(o=>{if(o.isInstancedMesh&&o.geometry&&o.geometry.type==='ConeGeometry'&&o.material&&o.material.flatShading&&o.count>=300)o.visible=false});
  const R=mulberry(H.seed+991),bb=H.bb,cx=(bb.x0+bb.x1)/2,cz=(bb.z0+bb.z1)/2,ow=(bb.x1-bb.x0)/2,ohh=(bb.z1-bb.z0)/2,bad=new Set([FAIR,GREEN,FRINGE,TEE,SAND,WATER]),out=[];
  const ok=(x,z)=>{if(Math.hypot(x-H.tee.x,z-H.tee.z)<70||Math.hypot(x-H.green.x,z-H.green.z)<55)return false;for(const[ox,oz]of[[0,0],[9,0],[-9,0],[0,9],[0,-9],[6,6],[-6,-6]]){if(bad.has(probe(H,x+ox,z+oz).s))return false}return true};
- const N=Q>1?800:480;for(let i=0;i<N*3&&out.length<N;i++){let x,z;if(i%3===0){const a=R()*6.283,rr=.55+R()*.75;x=cx+Math.cos(a)*ow*rr;z=cz+Math.sin(a)*ohh*rr}else{const pt=H.path[Math.floor(R()*H.path.length)],side=R()<.5?-1:1,lat=(H.oob||80)*(.55+R()*.9);x=pt.x+pt.dz*lat*side;z=pt.z-pt.dx*lat*side}
+ const N=Q>1?800:480;for(let i=0;i<N*3&&out.length<N;i++){let x,z;if(i%3===0||K73.ring){const a=R()*6.283,rr=K73.ring?1+R()*.7:.55+R()*.75;x=cx+Math.cos(a)*ow*rr;z=cz+Math.sin(a)*ohh*rr}else{const pt=H.path[Math.floor(R()*H.path.length)],side=R()<.5?-1:1,lat=(H.oob||80)*(.55+R()*.9);x=pt.x+pt.dz*lat*side;z=pt.z-pt.dx*lat*side}
   if(!ok(x,z))continue;const k=kinds[Math.floor(R()*kinds.length)],hh=(k==='pine'?16+R()*14:k==='cypress'?12+R()*9:11+R()*9)*(th.ts||1);out.push({x,z,y:probe(H,x,z).h,h:hh,r:k==='pine'?hh*.24:k==='cypress'?hh*.16:hh*.38,c:R(),v:R(),rot:R()*6.28,type:k})}
  k73Trees(out,holeG,false,1)}
 function k73Polish(){if(!holeG)return;const T=k73Tex();
@@ -10216,6 +10216,18 @@ function k79Turf(){try{if(!H||H.range||!holeG)return;let terr=null;holeG.childre
   else if(p.s===TEE){const k=(Math.floor((x*az-z*ax)/1.5)&1)?1.08:.93;C.setXYZ(i,tc.r*k*1.04,tc.g*k*1.04,tc.b*k*1.04)}}
  C.needsUpdate=true}catch(e){console.warn('k79t',e)}}
 {const k=build3D;build3D=function(){const r=k.apply(this,arguments);try{k79Turf()}catch(e){}return r}}
+
+// p80: Hunt Hollow (the hunt-club style course) matched to satellite imagery: the real course is open — fairways sit in tan fescue with
+// scattered single trees and small clumps, and the thick woods are only around the outside. Trees near play are thinned out.
+function k80Open(H){try{if(!H||H.range||H.k80||!H.th||H.th!==THEMES.myopia)return H;H.k80=1;const R=mulberry((H.seed|0)+5151);
+ H.trees=H.trees.filter(t=>{const n=near(H,t.x,t.z),d=n.d-hw(H,n.s);if(n.s<0||n.s>H.len+10)return R()<.5;if(d>80)return R()<.6;if(d>45)return R()<.2;if(d>20)return R()<.08;return R()<.03});
+ // a few specimen trees out in the fescue, like the lone oaks on the real course
+ const add=Math.floor(R()*3)+1;for(let i=0;i<add;i++){const s=H.len*(.25+R()*.5),p=H.path.reduce((a,q)=>Math.abs(q.s-s)<Math.abs(a.s-s)?q:a),side=R()<.5?-1:1,lat=hw(H,p.s)+24+R()*18,x=p.x+p.dz*lat*side,z=p.z-p.dx*lat*side,pr=probe(H,x,z);
+  if(pr.s!==HEAVY&&pr.s!==ROUGH)continue;const h=13+R()*6;H.trees.push(treeShape({x,z,y:pr.h,type:'oak',h,r:4.2+R()*1.6,rot:R()*6.28,c:R(),v:R()}))}}catch(e){}return H}
+{const k=genHole;genHole=function(){return k80Open(k.apply(this,arguments))}}
+try{const t=THEMES.myopia;t.heavy='#9c8b5c';t.rough='#5e8838'}catch(e){}
+// background tree line: keep the woods well away from the holes on this course
+{const k=k73Forest;k73Forest=function(){if(H&&H.th===THEMES.myopia){K73.ring=1;try{k()}finally{K73.ring=0}return}return k()}}
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
