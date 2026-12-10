@@ -10263,6 +10263,168 @@ try{THEMES.somerset.heavy='#908a5c'}catch(e){}
 // the coastal holes at the Cypress Bluff-style course are open to the sea: no background pine wall on them, perimeter woods only inland
 {const k=k73Forest;k73Forest=function(){const t=H&&H.th;if(t&&t===THEMES.pebble){if(H.seaY!=null)return;K73.ring=1;try{k()}finally{K73.ring=0}return}return k()}}
 
+// p82: online play that actually connects, friend requests + invites with mini notifications, and a clearer Play panel.
+// Online rooms used to need a direct phone-to-phone (WebRTC) link, which fails on many home, school and mobile networks.
+// Now every message goes through public MQTT relays (wss), so joining only needs a normal internet connection.
+// K82Peer copies the small part of the PeerJS API the game used, so rooms, ranked matchmaking and scrambles all keep working.
+const K82={brokers:['wss://mqtt-dashboard.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],cl:[],subs:{},seen:new Map(),ready:null,pfx:'fairwaypro82/',up:0,req:{},inv:null,names:{},on:{},notes:[],started:0,joinTok:0};
+function k82Rand(n){return Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('')}
+function k82Load(){return new Promise((res,rej)=>{if(typeof mqtt!=='undefined'&&mqtt.connect)return res();const srcs=['https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js','https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'];let i=0;
+ const nx=()=>{if(i>=srcs.length)return rej('nolib');const s=document.createElement('script');s.src=srcs[i++];s.onload=()=>typeof mqtt!=='undefined'&&mqtt.connect?res():nx();s.onerror=nx;document.head.appendChild(s)};nx()})}
+function k82Match(pat,t){if(pat===t)return true;const a=pat.split('/'),b=t.split('/');for(let i=0;i<a.length;i++){if(a[i]==='#')return true;if(i>=b.length)return false;if(a[i]!=='+'&&a[i]!==b[i])return false}return a.length===b.length}
+function k82Bus(){if(K82.ready)return K82.ready;
+ K82.ready=k82Load().then(()=>new Promise((res,rej)=>{K82.cid='fp'+k82Rand(10);let done=0,bad=0;
+  K82.brokers.forEach((u,bi)=>{let c;try{c=mqtt.connect(u,{clientId:K82.cid+'_'+bi,clean:true,connectTimeout:8000,reconnectPeriod:2500,keepalive:25,protocolVersion:4})}catch(e){bad++;if(bad===K82.brokers.length&&!done){done=1;rej('net')}return}
+   K82.cl.push(c);c.on('connect',()=>{K82.up++;const ts=Object.keys(K82.subs);if(ts.length)c.subscribe(ts,{qos:0});if(!done){done=1;res()}});
+   c.on('close',()=>{});c.on('error',()=>{});c.on('offline',()=>{});
+   c.on('message',(topic,buf,pk)=>{let m=null;const s=buf&&buf.length?buf.toString():'';if(s){try{m=JSON.parse(s)}catch(e){return}if(m&&m._i&&!(pk&&pk.retain)){if(K82.seen.has(m._i))return;K82.seen.set(m._i,Date.now());if(K82.seen.size>4000){const cut=Date.now()-120000;for(const[k,v]of K82.seen)if(v<cut)K82.seen.delete(k)}}}
+    const t=topic.slice(K82.pfx.length);for(const p in K82.subs)if(k82Match(p,t))for(const f of[...K82.subs[p]]){try{f(m,t,!!(pk&&pk.retain))}catch(e){console.error(e)}}})});
+  setTimeout(()=>{if(!done){done=1;rej('net')}},12000)})).catch(e=>{K82.ready=null;try{K82.cl.forEach(c=>c.end(true))}catch(x){}K82.cl=[];throw e});
+ return K82.ready}
+function k82Pub(t,m,retain){const s=m==null?'':JSON.stringify(Object.assign({_i:k82Rand(10)},m));for(const c of K82.cl){try{if(c.connected)c.publish(K82.pfx+t,s,{qos:1,retain:!!retain})}catch(e){}}}
+function k82Sub(t,f){if(!K82.subs[t]){K82.subs[t]=new Set();for(const c of K82.cl){try{if(c.connected)c.subscribe(K82.pfx+t,{qos:0})}catch(e){}}}K82.subs[t].add(f);
+ return()=>{const s=K82.subs[t];if(!s)return;s.delete(f);if(!s.size){delete K82.subs[t];for(const c of K82.cl){try{if(c.connected)c.unsubscribe(K82.pfx+t)}catch(e){}}}}}
+// read a retained value once (presence of a room, a player, a friend)
+function k82Get(t,ms=1600,want){return new Promise(res=>{let best=null,un=null;const fin=v=>{if(un){un();un=null}clearTimeout(tm);res(v)};const tm=setTimeout(()=>fin(best),ms);
+ un=k82Sub(t,(m,tt,ret)=>{if(!m)return;best=m;if(!want||want(m))fin(m)})})}
+// ask whether a peer id is in use right now: its owner answers on a one-off reply topic
+function k82Who(id,ms){return new Promise(res=>{const n=k82Rand(12);let un=null;const fin=v=>{if(un){un();un=null}clearTimeout(tm);res(v)};const tm=setTimeout(()=>fin(null),ms);un=k82Sub('re/'+n,m=>{if(m&&m.o)fin(m)});setTimeout(()=>k82Pub('id/'+id,{q:n}),60)})}
+const K82FRESH=30000;function k82Fresh(m){return!!(m&&m.t&&Math.abs(Date.now()-m.t)<K82FRESH)}
+// ---- PeerJS-shaped peer over the relay ----
+class K82Ev{constructor(){this.h={}}on(e,f){(this.h[e]=this.h[e]||[]).push(f);return this}off(e,f){if(this.h[e])this.h[e]=this.h[e].filter(x=>x!==f);return this}_emit(e,a){for(const f of(this.h[e]||[]).slice()){try{f(a)}catch(x){console.error(x)}}}}
+class K82Conn extends K82Ev{constructor(peer,other,cid){super();this.peer=peer;this.peerId=other;this.cid=cid;this.open=false;this.closed=false;this.last=Date.now();this.reliable=true}
+ send(d){if(this.closed||!this.peer.id)return;k82Pub('in/'+this.peerId,{k:'d',f:this.peer.id,c:this.cid,d})}
+ close(){if(this.closed)return;this.closed=true;try{k82Pub('in/'+this.peerId,{k:'x',f:this.peer.id,c:this.cid})}catch(e){}delete this.peer.conns[this.cid];this._emit('close')}
+ _kill(){if(this.closed)return;this.closed=true;delete this.peer.conns[this.cid];this._emit('close')}}
+class K82Peer extends K82Ev{constructor(id){super();this.conns={};this.open=false;this.destroyed=false;this.id=null;this.tok=k82Rand(8);const want=typeof id==='string'&&id?id:null;
+  k82Bus().then(()=>this._init(want)).catch(()=>{if(!this.destroyed)this._emit('error',{type:'network'})})}
+ async _init(want){const id=want||('a'+k82Rand(14));
+  if(want){const p=await k82Who(want,1600);if(this.destroyed)return;if(p&&p.o!==this.tok){this._emit('error',{type:'unavailable-id'});return}}
+  this.id=id;this._un=k82Sub('in/'+id,m=>this._in(m));this._uq=k82Sub('id/'+id,m=>{if(m&&typeof m.q==='string'&&!this.destroyed)k82Pub('re/'+m.q,{o:this.tok,t:Date.now()})});this._beat();this.hb=setInterval(()=>this._beat(),7000);this.open=true;this._emit('open',id)}
+ _beat(){if(this.destroyed||!this.id)return;const now=Date.now();
+  for(const k in this.conns){const c=this.conns[k];if(!c.open)continue;if(now-c.last>26000){c._kill();continue}k82Pub('in/'+c.peerId,{k:'p',f:this.id,c:c.cid})}}
+ _in(m){if(!m||this.destroyed||typeof m.c!=='string')return;let c=this.conns[m.c];
+  if(m.k==='c'){if(c)return;c=new K82Conn(this,String(m.f||''),m.c);this.conns[m.c]=c;k82Pub('in/'+c.peerId,{k:'a',f:this.id,c:c.cid});this._emit('connection',c);setTimeout(()=>{if(!c.closed){c.open=true;c._emit('open')}},0);return}
+  if(!c||c.peerId!==m.f)return;c.last=Date.now();
+  if(m.k==='a'){if(!c.open){c.open=true;clearTimeout(c.tm);c._emit('open')}}
+  else if(m.k==='d'){if(!c.open){c.open=true;c._emit('open')}c._emit('data',m.d)}
+  else if(m.k==='x')c._kill()}
+ connect(target){const c=new K82Conn(this,String(target),k82Rand(10));this.conns[c.cid]=c;
+  (async()=>{const p=await k82Who(target,3500);if(c.closed||this.destroyed)return;
+   if(!p){c._kill();this._emit('error',{type:'peer-unavailable'});return}
+   k82Pub('in/'+target,{k:'c',f:this.id,c:c.cid});c.tm=setTimeout(()=>{if(!c.open&&!c.closed){c._emit('error',{type:'timeout'});c._kill()}},9000)})();return c}
+ disconnect(){}reconnect(){}
+ destroy(){if(this.destroyed)return;this.destroyed=true;clearInterval(this.hb);for(const k in this.conns){try{this.conns[k].close()}catch(e){}}if(this._un)this._un();if(this._uq)this._uq();this.open=false;this._emit('close')}}
+// the game loads its connection library through olLib: point it at the relay instead of WebRTC
+olLib=function(){return k82Bus().then(()=>{window.Peer=K82Peer}).catch(e=>{throw e==='nolib'?'nolib':'net'})};
+{const k=olFail;olFail=function(e){k(e);try{const p=M.querySelector('p[style*="ff8a7a"]');if(p&&(e==='nolib'||e==='net'))p.textContent='Could not reach the online service. Check your internet. If you are playing inside another app or website, open fairwaypro.github.io directly and try again.'}catch(x){}}}
+// joining: one attempt at a time (typing the 4th digit and pressing Join used to start two, and the first one's timer cancelled the second)
+olJoin=async function(code){code=String(code||'').replace(/\D/g,'').slice(0,4);if(code.length<4){OL.err='Enter the 4-digit room code.';return olMenu()}
+ if(OL.on&&OL.code===code&&OL.role==='guest')return;const tok=++K82.joinTok;
+ olReset();olPeerSetup();olShow('Joining room '+code+'…');
+ try{await olLib()}catch(e){if(tok===K82.joinTok)olFail(e);return}
+ if(tok!==K82.joinTok)return;
+ const pr=new Peer();OL.peer=pr;let opened=0;
+ const fail=t=>{if(opened||tok!==K82.joinTok)return;K82.joinTok++;olReset();OL.err=t;olMenu()};
+ pr.on('error',e=>fail(e&&e.type==='peer-unavailable'?'No room with code '+code+'. Check the code with your friend, and make sure their room screen is still open.':'Could not connect. Check your internet and try again.'));
+ setTimeout(()=>fail('Could not reach that room. Make sure your friend still has the room open, then try again.'),16000);
+ pr.on('open',()=>{if(tok!==K82.joinTok){try{pr.destroy()}catch(e){}return}const c=pr.connect('fwp-'+code,{reliable:true});
+  c.on('open',()=>{if(tok!==K82.joinTok||opened)return;opened=1;OL.on=1;OL.role='guest';OL.code=code;OL.hc=c;c.send({t:'hello',pid:OL.me.pid,name:OL.me.name});OL.tk=setInterval(olTick,1000);olLobby();try{toast('Joined room '+code,2200)}catch(e){}});
+  c.on('data',d=>{if(d&&d.t==='sync')olApply(d);else if(d&&d.t==='scrres')k66Res(d);else if(d&&(d.t==='busy'||d.t==='full')){olReset();OL.err=d.t==='busy'?'That round has already started.':'That room is full (4 players).';olMenu()}});
+  c.on('close',()=>{if(OL.on&&OL.role==='guest'&&OL.hc===c){toast('The host left the room',3000);if(!S.online){olReset();olMenu()}else{OL.hc=null}}});
+  c.on('error',()=>fail('Connection failed. Try again.'))})};
+// bigger, clearer join box: big code entry and a status line
+{const k=olMenu;olMenu=function(){k.apply(this,arguments);try{const ci=M.querySelector('#olcode');if(!ci)return;ci.style.cssText+='font-size:40px;padding:14px;height:auto';ci.oninput=()=>{ci.value=ci.value.replace(/\D/g,'').slice(0,4);if(ci.value.length===4){ci.blur();olJoin(ci.value)}};
+  const fr=LS.get('fp_tlfr',[]);ci.closest('.names').insertAdjacentHTML('beforebegin','<p class="sm" style="margin:0 0 6px">Type the 4-digit code from your friend. You join as soon as the 4th digit is in.</p>');
+  if(K82.inv&&k82InvOk(K82.inv))ci.closest('.names').insertAdjacentHTML('beforebegin',`<div class="card" style="margin:8px 0;border-color:#F7D574"><b>${esc(K82.inv.n||'A friend')}</b> invited you to room ${esc(K82.inv.code)}<div class="mbtns" style="margin-top:8px"><button class="mb primary" data-pk="k82:inv:join"><div class="h">Join their room</div></button></div></div>`)}catch(e){}}}
+// lobby: invite friends straight from the room
+function k82InvList(){const fr=LS.get('fp_tlfr',[]);if(!fr.length)return`<h3>Invite friends</h3><p class="sm">Add friends with their Player ID under Clubhouse, Friends. Then you can invite them here with one tap.</p>`;
+ return`<h3>Invite friends</h3><p class="sm">They get a notification with a Join button. Green dot means they have the game open.</p>`+fr.map(t=>{const on=k82Fresh(K82.on[t]);return`<div class="card" style="margin-top:6px;display:flex;align-items:center;gap:10px"><span style="width:10px;height:10px;border-radius:50%;background:${on?'#3ddc84':'#777'};flex:none"></span><div style="flex:1"><b>${esc(K82.names[t]||t)}</b> <span class="sm">${esc(t)}</span></div><button class="mb" style="padding:6px 12px" data-pk="k82:invite:${esc(t)}">${K82.sent&&K82.sent[t]===OL.code?'Sent ✓':'Invite'}</button></div>`}).join('')}
+{const k=olRender;olRender=function(){k.apply(this,arguments);try{if(!OL.on||S.online||!M||M.hidden)return;const L=M.querySelector('#ollobby');if(!L||L.querySelector('#k82inv'))return;
+  const d=document.createElement('div');d.id='k82inv';d.innerHTML=k82InvList();L.appendChild(d);k82WatchFriends()}catch(e){}}}
+// ---- friends: requests, online dots, invites ----
+function k82Me(){return tlTag()}
+function k82Nm(){try{return olName()}catch(e){return'Player'}}
+function k82Seen(){return LS.get('fp_k82seen',{})}
+function k82Mark(k){const s=k82Seen();s[k]=Date.now();const ks=Object.keys(s);if(ks.length>200)delete s[ks[0]];LS.set('fp_k82seen',s)}
+function k82InvOk(v){return v&&v.code&&/^\d{4}$/.test(String(v.code))&&v.t&&Math.abs(Date.now()-v.t)<20*60000}
+function k82Start(){if(K82.started)return;K82.started=1;const me=k82Me();K82.names=LS.get('fp_k82nm',{});
+ k82Bus().then(()=>{
+  k82Sub('fr/'+me+'/+',(m,t)=>{const from=t.split('/')[2];if(!m||!/^[A-Z0-9]{6}$/.test(from)||from===me)return;K82.names[from]=String(m.n||'').replace(/[^\w .'\-]/g,'').slice(0,16)||from;LS.set('fp_k82nm',K82.names);
+   const mine=LS.get('fp_tlfr',[]),key='fr:'+from+':'+(m.t||0);
+   if(mine.includes(from)){delete K82.req[from];if(m.a&&!k82Seen()[key]){k82Mark(key);k82Note({k:'ok:'+from,txt:`<b>${esc(K82.names[from])}</b> added you back. You're friends now.`})}k82Clear(from);k82Badge();return}
+   if(k82Seen()['no:'+from])return;K82.req[from]={n:K82.names[from],t:m.t};k82Badge();
+   if(!k82Seen()[key]){k82Mark(key);k82Note({k:'fr:'+from,txt:`<b>${esc(K82.names[from])}</b> (${esc(from)}) added you as a friend`,btns:[['Add back','k82:acc:'+from],['Not now','k82:no:'+from]]})}});
+  k82Sub('inv/'+me,(m)=>{if(!m||!k82InvOk(m))return;K82.inv=m;const key='inv:'+m.f+':'+m.t;if(k82Seen()[key])return;k82Mark(key);
+   k82Note({k:'inv',txt:`<b>${esc(m.n||'A friend')}</b> invited you to play online (room ${esc(m.code)})`,btns:[['Join','k82:inv:join'],['Later','k82:x:inv']],stay:1})});
+  const beat=()=>k82Pub('on/'+me,{n:k82Nm(),t:Date.now()},true);beat();setInterval(beat,20000);k82WatchFriends()}).catch(()=>{K82.started=0})}
+function k82WatchFriends(){if(!K82.up)return;K82.w=K82.w||{};for(const t of LS.get('fp_tlfr',[])){if(K82.w[t])continue;K82.w[t]=k82Sub('on/'+t,m=>{if(!m)return;K82.on[t]=m;if(m.n){K82.names[t]=String(m.n).replace(/[^\w .'\-]/g,'').slice(0,16);LS.set('fp_k82nm',K82.names)}k82Refresh()})}}
+function k82Refresh(){clearTimeout(K82.rt);K82.rt=setTimeout(()=>{try{const d=M&&M.querySelector('#k82inv');if(d)d.innerHTML=k82InvList();const f=M&&M.querySelector('#k82fr');if(f)f.outerHTML=k82FrBlock()}catch(e){}},250)}
+function k82Clear(from){k82Pub('fr/'+k82Me()+'/'+from,null,true)}
+function k82Ask(t,acc){k82Pub('fr/'+t+'/'+k82Me(),{n:k82Nm(),f:k82Me(),t:Date.now(),a:acc?1:0},true)}
+// any time the friend list gains someone, send them a request
+{const set=LS.set;LS.set=function(k,v){let add=[];if(k==='fp_tlfr'&&Array.isArray(v)){const old=LS.get('fp_tlfr',[]);add=v.filter(x=>!old.includes(x))}const r=set.apply(this,arguments);
+  if(add.length){k82Start();k82Bus().then(()=>{for(const t of add){if(/^[A-Z0-9]{6}$/.test(t)&&t!==k82Me()){const back=!!(K82.req[t]||(K82.back&&K82.back[t]));k82Ask(t,back);if(back){delete K82.req[t];k82Clear(t)}}}k82WatchFriends();k82Badge()}).catch(()=>{})}return r}}
+// ---- mini notifications ----
+function k82Css(){if(document.getElementById('k82css'))return;const s=document.createElement('style');s.id='k82css';s.textContent=`
+#k82n{position:fixed;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 58px);z-index:9000;display:flex;flex-direction:column;gap:8px;width:min(330px,calc(100vw - 20px));pointer-events:none}
+.k82t{pointer-events:auto;background:rgba(14,30,22,.96);color:#fff;border:1px solid rgba(247,213,116,.55);border-radius:12px;padding:10px 12px;font:500 13px/1.35 Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:k82in .25s ease-out;position:relative}
+.k82t .x{position:absolute;right:6px;top:4px;background:none;border:0;color:#fff;opacity:.6;font-size:16px;cursor:pointer;padding:2px 6px}
+.k82t .r{display:flex;gap:6px;margin-top:8px}.k82t .r button{flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:700 13px Inter,sans-serif;cursor:pointer}.k82t .r button:first-child{background:#F7D574;color:#14251b;border-color:#F7D574}
+.k82t small{display:block;font-size:10px;letter-spacing:.14em;opacity:.65;margin-bottom:2px}
+@keyframes k82in{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+.k82b{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:#e5484d;color:#fff;font:700 11px/17px Inter,sans-serif;text-align:center;padding:0 4px;pointer-events:none}
+.k82gm{padding:12px!important}.k82gm .k39play{margin-top:2px}
+.k82g{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 10px}
+.k82g button{display:flex;align-items:center;gap:8px;text-align:left;padding:8px 9px;min-height:50px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;cursor:pointer;font:600 13px/1.15 Inter,sans-serif}
+.k82g button:hover,.k82g button.sel{border-color:#F7D574;background:rgba(247,213,116,.14)}
+.k82g button i{font-style:normal;font-size:20px;flex:none;width:24px;text-align:center}.k82g button small{display:block;font:500 10.5px/1.2 Inter,sans-serif;opacity:.72;margin-top:2px}
+.k82g button.wide{grid-column:1/-1}
+.k82gm .k82h{display:flex;justify-content:space-between;align-items:baseline;font:700 11px Inter,sans-serif;letter-spacing:.16em;opacity:.85}
+.k82gm .k39play{width:100%}
+@media (min-width:761px){.k39col{width:min(380px,calc(100vw - 44px))!important}}
+@media (min-width:761px){.k82g button small{display:none}.k82g button{min-height:40px;font-size:14px}.k82g button.wide{display:none}}
+@media (min-width:761px) and (min-height:900px){.k82g button small{display:block}.k82g button{min-height:50px}}
+.k82g button,.k82g button span,.k82g button small{text-transform:none!important;letter-spacing:0!important;font-family:Inter,sans-serif!important}.k82g button span{font-weight:700}`;document.head.appendChild(s)}
+function k82Note(n){k82Css();let w=document.getElementById('k82n');if(!w){w=document.createElement('div');w.id='k82n';document.body.appendChild(w)}
+ const old=w.querySelector(`[data-k="${n.k}"]`);if(old)old.remove();while(w.children.length>=3)w.firstChild.remove();
+ const d=document.createElement('div');d.className='k82t';d.dataset.k=n.k;d.innerHTML=`<small>${n.k==='inv'?'GAME INVITE':'FRIENDS'}</small>${n.txt}<button class="x" aria-label="Close">✕</button>${n.btns?`<div class="r">${n.btns.map(b=>`<button data-k82="${esc(b[1])}">${esc(b[0])}</button>`).join('')}</div>`:''}`;
+ d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();d.remove();if(b.dataset.k82)pkAct(b.dataset.k82)});
+ w.appendChild(d);try{k48Sfx&&k48Sfx('ui')}catch(e){}if(!n.stay)setTimeout(()=>{if(d.isConnected)d.remove()},n.btns?20000:6000)}
+function k82Badge(){k82Css();const n=Object.keys(K82.req).length;document.querySelectorAll('.k39ib[title="Clubhouse and friends"],[data-pk="friends"]').forEach(b=>{let e=b.querySelector('.k82b');if(!n){if(e)e.remove();return}if(!e){e=document.createElement('span');e.className='k82b';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(e)}e.textContent=n})}
+// friends screen: requests on top, online dots
+function k82FrBlock(){const ks=Object.keys(K82.req);return`<div id="k82fr">${ks.length?`<h3>Friend requests (${ks.length})</h3>`+ks.map(t=>`<div class="card" style="margin-top:6px;display:flex;align-items:center;gap:10px;border-color:#F7D574"><div style="flex:1"><b>${esc(K82.req[t].n||t)}</b> <span class="sm">${esc(t)} added you</span></div><button class="mb primary" style="padding:6px 12px" data-pk="k82:acc:${esc(t)}">Add back</button><button class="mb" style="padding:6px 10px" data-pk="k82:no:${esc(t)}">✕</button></div>`).join(''):''}</div>`}
+{const k=k28Friends;k28Friends=function(){const r=k.apply(this,arguments);try{k82Start();const tick=()=>{if(!M||M.hidden)return;const h=M.querySelector('.hdr');if(!h||!/Friends/.test(h.textContent))return;M.querySelectorAll('p.sm').forEach(p=>{if(/always-on connection/.test(p.textContent))p.textContent='A green dot means that friend has the game open right now, so you can invite them to a room. When someone adds your Player ID, you get a notification and they show up under Friend requests.'});if(!M.querySelector('#k82fr')){const id=M.querySelector('#k27id');(id||h).insertAdjacentHTML('afterend',k82FrBlock())}
+   M.querySelectorAll('[data-pk^="friends:rm:"]').forEach(b=>{const t=b.dataset.pk.split(':')[2],nb=b.parentNode.querySelector('b');if(nb&&nb.textContent==='Friend'&&K82.names[t])nb.textContent=K82.names[t];const dot=b.parentNode.querySelector('span[style*="border-radius:50%"]');if(dot&&k82Fresh(K82.on[t])){dot.style.background='#3ddc84';const s=dot.parentNode.querySelector('.sm');if(s&&!/game open/.test(s.textContent))s.insertAdjacentHTML('beforeend',' · <b style="color:#3ddc84">game open now</b>')}})};tick();setTimeout(tick,400);setTimeout(tick,1800)}catch(e){}return r}}
+// ---- Play panel: every way to play visible at once ----
+const K82M=[['quick','⛳','Quick round','Any course, 3 to 18 holes'],['vs','🤖','Vs computer','Up to 3 AI golfers'],['online','👥','Play with friends','Online room with a 4-digit code'],['rank','🏆','Ranked online','1v1 vs golfers your level'],['mp','🎮','Same device','Pass and play, 2 to 4'],['rangehub','🎯','Driving range','Practice every club'],['career','⭐','Career tour','Win purses and trophies']];
+k39Sync=function(){const g=document.querySelector('.k39gm');if(!g)return;k82Css();const root=document.querySelector('.home')||document;
+ const cur=K39M[K39.m]||K39M[0],key=cur[2];
+ if(!g.classList.contains('k82gm')){g.classList.add('k82gm');const lb=g.querySelector('.lb');if(lb)lb.outerHTML='<div class="k82h"><span>CHOOSE HOW TO PLAY</span><span style="opacity:.6;letter-spacing:.05em;font-weight:500">tap one to start</span></div>';
+  const h=g.querySelector('h3'),p=g.querySelector('p');if(h)h.remove();if(p)p.remove();
+  const grid=document.createElement('div');grid.className='k82g';grid.innerHTML=K82M.map((m,i)=>`<button title="${esc(m[3])}" ${k39At(root,m[0])}="${m[0]}" class="${i===K82M.length-1?'wide':''}" data-k82m="${m[0]}"><i>${m[1]}</i><span>${esc(m[2])}<small>${esc(m[3])}</small></span></button>`).join('');
+  g.insertBefore(grid,g.querySelector('.k39play'));
+  grid.addEventListener('click',e=>{const b=e.target.closest('[data-k82m]');if(!b)return;const i=K39M.findIndex(x=>x[2]===b.dataset.k82m);if(i>=0){K39.m=i;LS.set('fp_k39',i)}},true)}
+ g.querySelectorAll('[data-k82m]').forEach(b=>b.classList.toggle('sel',b.dataset.k82m===key));
+ const b=g.querySelector('.k39play');b.removeAttribute('data-go');b.removeAttribute('data-pk');b.setAttribute(k39At(root,key),key);const kb=b.querySelector('kbd'),ar=b.querySelector('span');b.textContent='Play: '+cur[0];if(kb)b.appendChild(kb);if(ar)b.appendChild(ar);
+ k82Badge()};
+// keep the menu's mode list in step with the tiles (local multiplayer was lost from it when ranked was added)
+try{if(!K39M.some(m=>m[2]==='mp'))K39M.splice(3,0,['Same device','Pass and play, 2 to 4 players','mp']);const o=K39M.find(m=>m[2]==='online');if(o){o[0]='Play with friends';o[1]='Online room with a 4-digit code'}K39.m=Math.max(0,Math.min(K39M.length-1,K39.m|0))}catch(e){}
+// actions
+{const k=pkAct;pkAct=function(a){if(typeof a==='string'&&a.startsWith('k82:')){const[,c,v]=a.split(':');
+  if(c==='acc'){const f=LS.get('fp_tlfr',[]);K82.back=K82.back||{};K82.back[v]=1;delete K82.req[v];if(!f.includes(v)){f.push(v);LS.set('fp_tlfr',f)}else{k82Ask(v,1);delete K82.req[v];k82Clear(v)}k82Badge();toast(`${K82.names[v]||v} added`,2000);if(M&&!M.hidden&&M.querySelector('#k82fr'))k28Friends();return}
+  if(c==='no'){k82Mark('no:'+v);delete K82.req[v];k82Clear(v);k82Badge();if(M&&!M.hidden&&M.querySelector('#k82fr'))k28Friends();return}
+  if(c==='inv'&&v==='join'){const m=K82.inv;if(!k82InvOk(m)){toast('That invite has expired',2500);return}K82.inv=null;k82Pub('inv/'+k82Me(),null,true);return olJoin(String(m.code))}
+  if(c==='invite'){if(!OL.on||!OL.code)return;k82Bus().then(()=>{k82Pub('inv/'+v,{f:k82Me(),n:k82Nm(),code:OL.code,t:Date.now()},true);K82.sent=K82.sent||{};K82.sent[v]=OL.code;k82Refresh();toast('Invite sent to '+(K82.names[v]||v),2000)}).catch(()=>toast('Could not send the invite',2500));return}
+  if(c==='x')return;return}
+ return k.apply(this,arguments)}}
+
+// the friends icon opens the friends list straight away when someone has added you
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.k39ib[title="Clubhouse and friends"]');if(b&&Object.keys(K82.req).length){e.preventDefault();e.stopPropagation();pkAct('friends')}},true);
+// start listening for friend requests and invites a moment after the game opens
+setTimeout(()=>{try{if(typeof tlTag==='function')k82Start()}catch(e){}},2500);
+{const k=home;home=function(){const r=k.apply(this,arguments);try{k82Badge()}catch(e){}return r}}
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
