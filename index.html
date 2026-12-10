@@ -10617,7 +10617,7 @@ function k87Tick(now){requestAnimationFrame(k87Tick);try{if(K87.done||Q<=1||!H||
   if(K87.low>=3){K87.done=1;LS.set('fp_k87',1);Q=1;LS.set('fp_q',Q);applyQuality();toast('Switched graphics to Medium so the game runs smoother. Change it any time in Settings.',4200)}}catch(e){}}
 requestAnimationFrame(k87Tick);
 
-// p88: putts that should drop now drop.
+// p88: putts that should drop now drop. A putt that dies with the ball touching the edge of the cup falls in too.
 // 1) A ball that comes to rest anywhere inside the cup's edge now falls in (before, it had to stop within 10 cm of the centre,
 //    and right after touching the rim the cup stopped checking for a moment, so dying putts could stop on the cup and stay there).
 // 2) Capture speed now depends on how far off-centre the ball's line is, not on where it first crosses the rim, so a putt on a
@@ -10625,8 +10625,10 @@ requestAnimationFrame(k87Tick);
 function k88R(){return S.pinIn===false?.17:.158}
 {const k=cupStep;cupStep=function(st,dt){try{if(H&&!H.range&&!(st.lipT>.1)){const dx=st.x-H.pin.x,dz=st.z-H.pin.z,d=Math.hypot(dx,dz),R=k88R();
   if(d<R){const s1=Math.hypot(st.vx,st.vz),bq=s1>.02?Math.abs(dx*st.vz-dz*st.vx)/s1:d,eb=Math.min(1,bq/R),inw=(dx*st.vx+dz*st.vz)<0;
-   if(s1<1.45-.9*eb*eb&&(inw||d<R*.6))return 1}}}catch(e){}return k.apply(this,arguments)}}
-{const k=rest;rest=function(){try{if(H&&!H.range&&S.phase!=='holing'){const b=ball.position,d=Math.hypot(b.x-H.pin.x,b.z-H.pin.z);if(d<k88R()&&d>=.1)return holed()}}catch(e){}return k.apply(this,arguments)}}
+   if(s1<1.45-.9*eb*eb&&(inw||d<R*.6))return 1}
+  // a slow ball whose edge touches the rim topples in (ball radius .03)
+  else if(d<R+.03){const s1=Math.hypot(st.vx,st.vz);if(s1<.6)return 1}}}catch(e){}return k.apply(this,arguments)}}
+{const k=rest;rest=function(){try{if(H&&!H.range&&S.phase!=='holing'){const b=ball.position,d=Math.hypot(b.x-H.pin.x,b.z-H.pin.z);if(d<k88R()+.035&&d>=.1)return holed()}}catch(e){}return k.apply(this,arguments)}}
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
