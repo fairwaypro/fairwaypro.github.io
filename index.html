@@ -724,7 +724,7 @@ function build3D(){
  if(holeG){scene.remove(holeG);disposeG(holeG)}
  holeG=new THREE.Group();scene.add(holeG);flag=null;greenGrid=null;
  const th=H.th,TC=[];[th.fair,th.fair,th.rough,th.heavy,th.sand,th.green,th.green,'#5e5a3c',th.heavy].forEach((h,i)=>{const c=col(h);TC[i]=[c.r,c.g,c.b]});
- const cpc=col('#bdb6a6'),CART=[cpc.r,cpc.g,cpc.b],st=Q>1?.9144:1.7,bb=H.bb,nx=Math.ceil((bb.x1-bb.x0)/st)+1,nz=Math.ceil((bb.z1-bb.z0)/st)+1,N=nx*nz;
+ const cpc=col('#bdb6a6'),CART=[cpc.r,cpc.g,cpc.b],st=Q>1?1.25:1.7,bb=H.bb,nx=Math.ceil((bb.x1-bb.x0)/st)+1,nz=Math.ceil((bb.z1-bb.z0)/st)+1,N=nx*nz;
  const P=new Float32Array(N*3),C=new Float32Array(N*3),U=new Float32Array(N*2);let o=0;const TB=new Map(),tk=(a,b)=>a*100003+b;for(const t of H.trees){if(t.type==='bush')continue;const k=tk(Math.floor(t.x/12),Math.floor(t.z/12));if(!TB.has(k))TB.set(k,[]);TB.get(k).push(t)}
  const shade=(x,z)=>{let s=0;const cx2=Math.floor(x/12),cz2=Math.floor(z/12);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=TB.get(tk(cx2+a,cz2+b));if(L)for(const t of L){const d=Math.hypot(x-t.x+1.5,z-t.z+1),r=(t.cr||t.r)*1.15;if(d<r)s=Math.max(s,1-d/r)}}return 1-.42*s};
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=bb.x0+i*st,z=bb.z0+j*st,p=probe(H,x,z),s=p.s;let c=TC[s===OOB?HEAVY:s],m;
@@ -10666,13 +10666,14 @@ K89.sf=STYPE.length;STYPE.push({n:'Super flop: straight up, lands dead',launch:1
 {const k=winFor;winFor=function(ci,L,set){const w=k.apply(this,arguments);try{if(S.stype===K89.pd)return w*.7;if(S.stype===K89.sf)return w*.75}catch(e){}return w}}
 // ---- moving beads on the green grid ----
 function k89Beads(now){requestAnimationFrame(k89Beads);try{const on=!!(H&&!H.range&&typeof greenGrid!=='undefined'&&greenGrid&&greenGrid.visible&&greenGrid.parent);
-  if(!on){if(K89.beads)K89.beads.visible=false;return}const g=H.green,N=Q>1?170:100;
+  if(!on){if(K89.beads)K89.beads.visible=false;return}const g=H.green,N=Q>1?120:80;
   if(!K89.beads||K89.beads.parent!==holeG||K89.bh!==H){if(K89.beads&&K89.beads.parent)K89.beads.parent.remove(K89.beads);const geo=new THREE.BufferGeometry();K89.bp=new Float32Array(N*3);K89.bl=new Float32Array(N);geo.setAttribute('position',new THREE.BufferAttribute(K89.bp,3));
    K89.beads=new THREE.Points(geo,new THREE.PointsMaterial({color:0xffffff,size:.11,transparent:true,opacity:.9,depthWrite:false}));K89.beads.frustumCulled=false;K89.beads.renderOrder=6;holeG.add(K89.beads);K89.bh=H;for(let i=0;i<N;i++)k89Spawn(i,g);K89.lt=now}
   K89.beads.visible=true;const dt=Math.min(.05,(now-(K89.lt||now))/1000);K89.lt=now;const p=K89.bp;
-  for(let i=0;i<N;i++){let x=p[i*3],z=p[i*3+2];const gr=grad(x,z),sl=Math.hypot(gr.x,gr.z);K89.bl[i]-=dt;
+  if(!K89.bg||K89.bg.length!==N*2){K89.bg=new Float32Array(N*2);K89.bgt=new Float32Array(N)}
+  for(let i=0;i<N;i++){let x=p[i*3],z=p[i*3+2];K89.bgt[i]-=dt;if(K89.bgt[i]<=0){const g0=grad(x,z);K89.bg[i*2]=g0.x;K89.bg[i*2+1]=g0.z;K89.bgt[i]=.5+Math.random()*.3}const gr={x:K89.bg[i*2],z:K89.bg[i*2+1]},sl=Math.hypot(gr.x,gr.z);K89.bl[i]-=dt;
    if(sl>.002){const sp=Math.min(1.6,sl*16);x-=gr.x/sl*sp*dt;z-=gr.z/sl*sp*dt}
-   if(K89.bl[i]<=0||ell(g,x,z)>1.15){k89Spawn(i,g);continue}p[i*3]=x;p[i*3+2]=z;p[i*3+1]=probe(H,x,z).h+.045}
+   if(K89.bl[i]<=0||ell(g,x,z)>1.15){k89Spawn(i,g);if(K89.bgt)K89.bgt[i]=0;continue}p[i*3]=x;p[i*3+2]=z;if(K89.bgt[i]>.42||(i+((now/16)|0))%4===0)p[i*3+1]=probe(H,x,z).h+.045}
   K89.beads.geometry.attributes.position.needsUpdate=true}catch(e){}}
 function k89Spawn(i,g){const R=Math.max(g.ra||8,g.rl||8)*1.1;let x=g.x,z=g.z;for(let t=0;t<8;t++){x=g.x+(Math.random()*2-1)*R;z=g.z+(Math.random()*2-1)*R;if(ell(g,x,z)<1.05)break}
  K89.bp[i*3]=x;K89.bp[i*3+2]=z;K89.bp[i*3+1]=probe(H,x,z).h+.045;K89.bl[i]=1.5+Math.random()*3}
@@ -13630,7 +13631,7 @@ try{
 //     large-scale colour variation so nothing looks tiled. Greens are a little smoother/shinier, sand fully matte.
 //  4) Slope view off the green: a "Slope" button shows 5 dots across the fairway every yard from tee to pin, flowing downhill.
 const K90={comp:null,inR:false,sz:'',fail:0,terr:null,tex:null,slope:false,sp:null};
-try{if(O2.k90u==null){const desk=!('ontouchstart' in window)&&innerWidth>=900;O2.k90u=desk&&Q>1?1:0}}catch(e){}
+try{if(O2.k90u==null)O2.k90u=0}catch(e){}
 try{K2OPT.unshift(['Graphics',[['k90u','Ultra effects: glow and smooth edges (best on a strong computer)',[[1,'On'],[0,'Off']]]]])}catch(e){}
 function k90Want(){return +O2.k90u===1&&Q>1&&!K90.fail&&typeof THREE.EffectComposer==='function'}
 function k90Comp(){const pr=R3.getPixelRatio(),v=R3.getSize(new THREE.Vector2()),key=v.x+'x'+v.y+'@'+pr;if(K90.comp&&K90.sz===key)return K90.comp;
@@ -13668,9 +13669,9 @@ function k90Terrain(){try{if(!holeG||!H)return;let terr=null,best=0;holeG.childr
   sh.fragmentShader='uniform sampler2D uDet,uSand,uNz;\nvarying vec4 vSW;\nvarying vec3 vWp;\n'+sh.fragmentShader
    .replace('#include <map_fragment>',`#include <map_fragment>
  {float dc=length(vWp-cameraPosition);float fd=1.0-smoothstep(18.0,95.0,dc);vec2 w=vWp.xz;
-  float mac=texture2D(uNz,w*0.011).r*0.6+texture2D(uNz,w*0.043).r*0.4;diffuseColor.rgb*=0.88+0.24*mac;
-  float gF=texture2D(uDet,w*1.7).r,gR=texture2D(uDet,w*0.95).r,gG=texture2D(uDet,w*2.6).r;vec3 sd=texture2D(uSand,w*0.85).rgb/0.84;
-  float aF=1.0+0.36*(gF-0.5)*fd,aR=1.0+(0.5+0.25*vSW.y)*(gR-0.5)*fd*1.2,aG=1.0+0.2*(gG-0.5)*fd;
+  float mac=texture2D(uNz,w*0.017).r;diffuseColor.rgb*=0.88+0.24*mac;
+  float gd=texture2D(uDet,w*1.6).r;vec3 sd=texture2D(uSand,w*0.85).rgb/0.84;
+  float aF=1.0+0.36*(gd-0.5)*fd,aR=1.0+(0.6+0.3*vSW.y)*(gd-0.5)*fd,aG=1.0+0.18*(gd-0.5)*fd;
   float sw=vSW.x+vSW.y+vSW.z+vSW.w+1e-4;vec3 mulc=(vSW.x*vec3(aF)+vSW.y*vec3(aR)+vSW.z*vec3(aG)+vSW.w*mix(vec3(1.0),sd,0.4+0.6*fd))/sw;
   diffuseColor.rgb*=mulc;}`)
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
@@ -13722,23 +13723,28 @@ function k91Build(H){try{if(!H||H.range||H.k91||!H.bb)return;if(COURSES[H.ci]&&C
  for(let it=0;it<(K91.it||48)&&moved;it++){moved=0;const f=it&1;
   for(let j=0;j<nz;j++)for(let q=0;q<nx-1;q++){const i=f?nx-2-q:q;relax(j*nx+i,j*nx+i+1)}
   for(let i=0;i<nx;i++)for(let q=0;q<nz-1;q++){const j=f?nz-2-q:q;relax(j*nx+i,(j+1)*nx+i)}}
+ const GS=new Uint8Array(N);for(let k=0;k<N;k++)if(S0[k]===GREEN){const i=k%nx,j=(k/nx)|0;for(let b=-2;b<=2&&!GS[k];b++)for(let a2=-2;a2<=2;a2++){const ii=i+a2,jj=j+b;if(ii>=0&&jj>=0&&ii<nx&&jj<nz&&S0[jj*nx+ii]===SAND){GS[k]=1;break}}}
  const D=new Float32Array(N);let any=0;for(let k=0;k<N;k++){if(L[k]){D[k]=h[k]-h0[k];if(Math.abs(D[k])>.004)any=1}}
- if(!any){H.k91={none:1};return}
+ if(!any){H.k91={x0,z0,c,nx,nz,D:null,GS};return}
  // fade the correction into the surrounding rough over ~6 yards
  const fixed=new Uint8Array(N);for(let k=0;k<N;k++)fixed[k]=L[k]?1:(near[k]?2:0);
  for(let pass=0;pass<7;pass++){const nD=D.slice();for(let j=1;j<nz-1;j++)for(let i=1;i<nx-1;i++){const k=j*nx+i;if(fixed[k])continue;let s=0,n=0;for(const kk of[k-1,k+1,k-nx,k+nx])if(fixed[kk]===1||(fixed[kk]===0&&D[kk]!==0)){s+=D[kk];n++}if(n)nD[k]=s/n*.8}D.set(nD)}
- H.k91={x0,z0,c,nx,nz,D};
+ H.k91={x0,z0,c,nx,nz,D,GS};
  // things placed on the old ground move with it
  for(const t of H.trees||[]){const d=k91At(H,t.x,t.z);if(d)t.y=(t.y||0)+d}
  try{if(H.pin){const d=k91At(H,H.pin.x,H.pin.z);if(H.pin.h!=null&&d)H.pin.h+=d}}catch(e){}
  }catch(e){console.warn('k91',e);H.k91={none:1}}}
 function k91At(H,x,z){const K=H.k91;if(!K||!K.D)return 0;const fx=(x-K.x0)/K.c,fz=(z-K.z0)/K.c;if(fx<0||fz<0||fx>=K.nx-1||fz>=K.nz-1)return 0;const i=fx|0,j=fz|0,tx=fx-i,tz=fz-j,n=K.nx,D=K.D,a=D[j*n+i],b=D[j*n+i+1],c=D[(j+1)*n+i],d=D[(j+1)*n+i+1];return a+(b-a)*tx+(c-a)*tz+(a-b-c+d)*tx*tz}
 {const k=probe;probe=function(Hh,x,z){const r=k.apply(this,arguments);if(!Hh||Hh.range)return r;let d=0;if(Hh.k91&&Hh.k91.D){d=k91At(Hh,x,z);if(d)r.h+=d}
-  // a green right beside a bunker: don't let the bunker's hollow or lip carry onto the putting surface
-  if(r.s===GREEN&&Hh.green&&Hh.green.h!=null&&!Hh.k91busy){Hh.k91busy=1;try{let sand=0;for(const[ox,oz]of[[1.4,0],[-1.4,0],[0,1.4],[0,-1.4]]){if(k(Hh,x+ox,z+oz).s===SAND){sand=1;break}}
-   if(sand){const g=Hh.green,pl=g.h+(x-g.x)*(g.sx||0)+(z-g.z)*(g.sz||0)+d;if(r.h<pl-.08)r.h=pl-.08;else if(r.h>pl+.3)r.h=pl+.3}}finally{Hh.k91busy=0}}
+  // a green right beside a bunker: don't let the bunker's hollow or lip carry onto the putting surface (flags precomputed per hole)
+  if(r.s===GREEN&&Hh.k91&&Hh.k91.GS&&Hh.green&&Hh.green.h!=null){const K=Hh.k91,i=Math.round((x-K.x0)/K.c),j=Math.round((z-K.z0)/K.c);
+   if(i>=0&&j>=0&&i<K.nx&&j<K.nz&&K.GS[j*K.nx+i]){const g=Hh.green,pl=g.h+(x-g.x)*(g.sx||0)+(z-g.z)*(g.sz||0)+d;if(r.h<pl-.08)r.h=pl-.08;else if(r.h>pl+.3)r.h=pl+.3}}
   return r}}
 {const k=genHole;genHole=function(){const H=k.apply(this,arguments);try{k91Build(H)}catch(e){}return H}}
+
+// p92: Ultra effects were switched on automatically on computers in the last update and were the main cause of lag.
+// Turn them off once for everyone (players can still turn them back on in Game options > Graphics).
+try{if(!LS.get('fp_k92m',0)){LS.set('fp_k92m',1);if(+O2.k90u===1)o2set('k90u',0)}}catch(e){}
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
