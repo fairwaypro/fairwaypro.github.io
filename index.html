@@ -2927,7 +2927,7 @@ function k4Act(a){const[,k,x,y]=a.split(':');SU.ci=SU.ci||0;
  if(k==='pres')return k4Pres();
  if(k==='ps'){const p=LS.get('fp_pres',{});p[x]={name:'Profile '+(+x+1),O2:JSON.parse(JSON.stringify(O2)),O:{ball:(K3||{}).x}};LS.set('fp_pres',p);toast('Saved to slot '+(+x+1),1600);return k4Pres()}
  if(k==='pl'){const p=LS.get('fp_pres',{})[x];if(!p)return toast('Empty slot',1400);Object.assign(O2,p.O2);LS.set('fp_o2',O2);k2Apply();toast('Loaded profile '+(+x+1),1600);return k4Pres()}
- if(k==='code'){const sh=K2.lastShot;if(!sh)return toast('Hit a shot first',1600);const c='FPS:'+btoa(JSON.stringify(sh));try{navigator.clipboard.writeText(c)}catch(e){}return toast('Shot code copied',1800)}
+ if(k==='code'){const sh=K2.lastShot;if(!sh)return toast('Hit a shot first',1600);const c='FPS:'+btoa(JSON.stringify(sh));try{navigator.clipboard.writeText(c).catch(()=>{})}catch(e){}return toast('Shot code copied',1800)}
  if(k==='ds'){SU[x]=isNaN(+y)?y:+y;return pkDesigner()}
  if(k==='val')return k4Validate()}
 const K4={exec:[]};
@@ -5769,7 +5769,7 @@ olRender=(()=>{const k0=olRender;return function(){if(!OL.on)return;if(S.online)
   <h3>Course</h3>${host?courseCards(OL.cfg.ci):`<div id="k66gc"></div>`}
   <h3>Holes</h3>${host?`<div class="seg" id="k66len">${OLLEN.map(([k,l])=>`<button data-pk="ol:len:${k}">${l}</button>`).join('')}</div>`:`<div class="seg" id="k66len"></div>`}
   <div class="k45sum" id="k66sum"></div>${host?`<button class="go" data-pk="ol:start">Tee off</button>`:`<div class="k66wt">Waiting for the host to start the round…</div>`}`;
-  const cp=L.querySelector('#k66cp');if(cp)cp.onclick=()=>{try{navigator.clipboard.writeText(OL.code);cp.textContent='Copied'}catch(e){cp.textContent='Code: '+OL.code}setTimeout(()=>cp.textContent='Copy code',1800)}}
+  const cp=L.querySelector('#k66cp');if(cp)cp.onclick=()=>{try{Promise.resolve(navigator.clipboard.writeText(OL.code)).catch(()=>{});cp.textContent='Copied'}catch(e){cp.textContent='Code: '+OL.code}setTimeout(()=>cp.textContent='Copy code',1800)}}
  L.querySelector('#k66c').textContent=OL.code;L.querySelector('#k66n').textContent=`(${OL.order.length}/4)`;L.querySelector('#k66pl').innerHTML=k66Players();L.querySelector('#k66fs').innerHTML=k66Cards();L.querySelector('#k66note').textContent=olFmtNote();
  const len=L.querySelector('#k66len');if(host)len.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',OLLEN[i][0]===OL.cfg.len));else len.innerHTML=`<button class="on">${OLLEN.find(x=>x[0]===OL.cfg.len)[1]}</button>`;
  const gc=L.querySelector('#k66gc');if(gc&&gc.dataset.ci!==String(OL.cfg.ci)){gc.dataset.ci=String(OL.cfg.ci);gc.innerHTML=k66Course(OL.cfg.ci)}
@@ -5795,6 +5795,93 @@ olLobby=function(){openMenu(`<div class="hdr"><button class="back" data-go="home
 .k66f.on{background:linear-gradient(165deg,rgba(255,214,102,.28),rgba(255,214,102,.08));box-shadow:inset 0 0 0 2px #ffd24a,0 8px 24px rgba(255,214,102,.18)}.k66f.off{opacity:.5}
 .k66wt{margin-top:18px;padding:16px;text-align:center;border-radius:16px;background:rgba(255,255,255,.06);font-size:18px;letter-spacing:.06em;text-transform:uppercase}
 #ollobby .go{margin-top:18px}`;document.head.appendChild(st)})();
+
+// p67: Locker = Wardrobe, Item shop, Pro gear, Club upgrades (+ Workbench). Profile = Profile, Club bag, Trophies, Clubhouse.
+// Wardrobe is a proper scrolling side panel. No duplicate stats. Buttons recover after switching tabs.
+const K67L=[['ward','Wardrobe','data-k59="ward"'],['item','Item shop','data-k51="shop"'],['gear','Pro gear','data-pk="shop"'],['upg','Club upgrades','data-pk="clubs"']];
+const K67P=[['prof','Profile','data-go="stats"'],['bag','Club bag','data-pk="lk:bag"'],['tro','Trophies','data-pk="lk:trophy"'],['hub','Clubhouse','data-pk="lk:k3:hub"']];
+function k67IsP(c){return c==='prof'||c==='bag'||c==='tro'||c==='hub'}
+k65Bar=function(cur){const p=k67IsP(cur),T=p?K67P:K67L;return`<div class="lktabs k67t">${T.map(t=>`<button class="${t[0]===cur?'on':''}" ${t[2]}>${t[1]}</button>`).join('')}</div>`};
+function k67Sub(cur){return`<div class="k67sub"><button class="${cur==='lv'?'on':''}" data-pk="clubs">Club levels</button><button class="${cur==='wb'?'on':''}" data-pk="k3:wb">Workbench</button></div>`}
+function k67Home(){const b=M.querySelector('.hdr .back');if(b){b.removeAttribute('data-pk');b.setAttribute('data-go','home')}}
+// opening pages from the new bars
+{const k=pkAct;pkAct=function(a){if(typeof a==='string'){
+ if(a==='k3:wb'){K63.cur='upg'}
+ const r=k.apply(this,arguments);
+ try{if(a==='clubs'){const bar=M.querySelector('.lktabs');if(bar&&!M.querySelector('.k67sub'))bar.insertAdjacentHTML('afterend',k67Sub('lv'))}
+  }catch(e){}
+ return r}return k.apply(this,arguments)}}
+// the Workbench keeps its bar when you change club or fitting
+{const k=k3Menu;k3Menu=function(){const r=k.apply(this,arguments);try{K63.cur='upg';M.querySelectorAll('.lktabs,.k67sub').forEach(x=>x.remove());const hd=M.querySelector('.hdr');if(hd){hd.insertAdjacentHTML('afterend',k65Bar('upg')+k67Sub('wb'));k67Home();const h=hd.querySelector('h2');if(h)h.textContent='Workbench'}M.querySelectorAll('.sm').forEach(x=>{if(/main menu/.test(x.textContent))x.innerHTML=x.innerHTML.replace('Club levels bought with coins are on the main menu.','Club levels bought with coins are under Club levels.')})}catch(e){}return r}}
+// Clubhouse: the Workbench lives in Club upgrades and the almanac is folded into Profile and Trophies
+{const k=k3Hub;k3Hub=function(){const r=k.apply(this,arguments);try{M.querySelectorAll('[data-pk="k3:wb"],[data-pk="k3:alm"]').forEach(b=>b.remove())}catch(e){}return r}}
+// pages on the Profile bar go straight home on Back
+{const k=openMenu;openMenu=function(h,c){const r=k.apply(this,arguments);try{
+ if(k67IsP(K63.cur)&&M.querySelector('.lktabs'))k67Home();
+ const t=((M.querySelector('.hdr h2')||{}).textContent||'').trim();
+ if(t==='Trophy room'){[...M.querySelectorAll('h3')].filter(x=>/^Course records$/i.test(x.textContent.trim())).forEach(x=>{let n=x.nextElementSibling;while(n&&n.tagName!=='H3'){const d=n;n=n.nextElementSibling;d.remove()}x.remove()})}
+ }catch(e){}return r}}
+// Profile: one of every stat
+function k67Alm(){const P=prof(),o=k3(),h=P.hist||[],best=h.reduce((m,x)=>typeof x.tp==='number'?Math.min(m,x.tp):m,99),earn=h.reduce((s,x)=>s+(x.prize||0),0);
+ return{ev:h.length,best:best===99?'–':(best>0?'+':'')+best,earn:money(earn),car:o.car||0,h}}
+{const k=k46Prof;k46Prof=function(){K63.cur='prof';k.apply(this,arguments);try{
+ // top bar
+ M.querySelectorAll('.lktabs').forEach(x=>x.remove());const hd=M.querySelector('.hdr');if(hd)hd.insertAdjacentHTML('afterend',k65Bar('prof'));
+ // the plain name card repeats the name field and the hero numbers
+ [...M.querySelectorAll('.card')].forEach(c=>{if(c.querySelector('.big')&&/rounds? logged/.test(c.textContent)&&!c.id&&!c.querySelector('input'))c.remove()});
+ // duplicate stat tiles
+ const gone=['Birdies','Eagles','Longest holed putt','Chip-ins','Rounds finished','Birdies / eagles / aces'];
+ M.querySelectorAll('.kpi').forEach(x=>{const l=((x.querySelector('.k')||x.querySelector('span')||{}).textContent||'').trim();if(gone.includes(l))x.remove()});
+ let sec=null;[...M.querySelectorAll('h3')].forEach(x=>{if(/^Off the tee$/i.test(x.textContent.trim()))sec=x});
+ if(sec){const g=sec.nextElementSibling;if(g)g.querySelectorAll('.kpi').forEach(x=>{if(/Longest drive/.test(x.textContent))x.remove()})}
+ // empty grids left behind
+ M.querySelectorAll('.kpis').forEach(g=>{if(!g.children.length)g.remove()});
+ // career figures that used to live in the almanac
+ const a=k67Alm(),ins=[...M.querySelectorAll('h3')].find(x=>/^Insights$/i.test(x.textContent.trim()));
+ if(ins&&!M.querySelector('#k67c')){ins.insertAdjacentHTML('beforebegin',`<h3>Career</h3><div class="kpis" id="k67c">${k46Kpi(a.ev,'Events played')}${k46Kpi(a.best,'Best tournament score')}${k46Kpi(a.earn,'Career prize money')}${k46Kpi(a.car,'Courtesy cars won')}</div>`)}
+ const rr=[...M.querySelectorAll('h3')].find(x=>/^Recent rounds$/i.test(x.textContent.trim()));
+ if(rr&&a.h.length&&!M.querySelector('#k67e')){const t=`<h3 id="k67e">Recent events</h3><table class="pkt">${a.h.slice(-6).reverse().map(x=>`<tr><td>${esc(String(x.n||'Event '+((x.e||0)+1)))}</td><td>${x.pos}</td><td>${money(x.prize||0)}</td></tr>`).join('')}</table>`;rr.insertAdjacentHTML('beforebegin',t)}
+ // the Trophy room is on the bar now
+ M.querySelectorAll('.mfoot [data-pk="trophy"]').forEach(b=>b.remove());
+ }catch(e){console.error('k67',e)}}}
+// ---------- buttons keep working after you leave the tab and come back ----------
+function k67Reset(){
+ try{clearInterval(nudT)}catch(e){}
+ try{if(SW&&SW.ph==='pull'){SW=null;updPreview()}}catch(e){}
+ try{AD=null}catch(e){}
+ try{spinDown=false}catch(e){}
+ try{K17.drag=null}catch(e){}
+ try{K40.drag=null}catch(e){}
+ try{k2Dr=null}catch(e){}
+ try{S.plumb=false}catch(e){}
+ try{if(AC&&AC.state!=='running')AC.resume().catch(()=>{})}catch(e){}
+ try{last=performance.now()}catch(e){}
+ try{M.style.pointerEvents='';$('#modal').style.pointerEvents=''}catch(e){}
+ try{document.querySelectorAll('.k17win,.k39bd').forEach(()=>{})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{k67Reset();if(!document.hidden)setTimeout(k67Reset,200)});
+addEventListener('pageshow',()=>{k67Reset();setTimeout(k67Reset,200)});
+addEventListener('pagehide',k67Reset);
+addEventListener('focus',()=>{k67Reset()});
+addEventListener('blur',()=>{try{clearInterval(nudT)}catch(e){}});
+// if the page redraws a button between press and release the browser drops the tap: finish it
+(function(){let dn=null;const sig=b=>(b.getAttribute('data-pk')||'')+'|'+(b.getAttribute('data-go')||'')+'|'+(b.getAttribute('data-k59')||'')+'|'+(b.getAttribute('data-k51')||'')+'|'+(b.getAttribute('data-a')||'')+'|'+(b.textContent||'').trim().slice(0,40);
+ document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('#menu button,#modal button');dn=b&&e.isPrimary?{s:sig(b),t:performance.now(),x:e.clientX,y:e.clientY,f:0}:null},true);
+ document.addEventListener('click',e=>{if(dn&&e.target.closest&&e.target.closest('button'))dn.f=1},true);
+ document.addEventListener('pointerup',e=>{const d=dn;if(!d)return;setTimeout(()=>{try{if(d.f||dn!==d)return;if(performance.now()-d.t>900||Math.hypot(e.clientX-d.x,e.clientY-d.y)>10)return;
+  const el=document.elementFromPoint(e.clientX,e.clientY),b=el&&el.closest&&el.closest('#menu button,#modal button');if(b&&b.isConnected&&!b.disabled&&sig(b)===d.s){d.f=1;b.click()}}catch(x){}},70)},true)})();
+(function(){const st=document.createElement('style');st.textContent=`
+/* Wardrobe and item preview: a scrolling side panel (bottom sheet on phones) so nothing is cut off */
+#menu.lk .wrap{pointer-events:auto;position:fixed;right:0;top:0;bottom:0;left:auto;width:min(470px,100%);max-width:none;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:rgba(9,16,12,.93);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:max(16px,env(safe-area-inset-top)) 16px max(30px,env(safe-area-inset-bottom));border-left:1px solid rgba(255,255,255,.12)}
+@media(max-width:700px){#menu.lk .wrap{top:auto;height:66vh;width:100%;border-left:0;border-top:1px solid rgba(255,255,255,.14);border-radius:20px 20px 0 0;padding:14px 14px max(26px,env(safe-area-inset-bottom))}}
+#menu.lk .k61sl{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))!important}
+#menu.lk .k60tabs{flex-wrap:wrap!important;overflow:visible!important}
+#menu.lk .lktabs{flex-wrap:wrap}
+.lktabs.k67t{flex-wrap:wrap}.lktabs.k67t button{flex:1 1 auto;min-width:0;white-space:nowrap;padding:9px 12px;font-size:14px}
+@media(max-width:480px){.lktabs.k67t button{font-size:13px;padding:8px 10px}}
+.k67sub{display:flex;gap:6px;margin:0 0 14px;padding:4px;border-radius:999px;background:rgba(255,255,255,.06);width:max-content;max-width:100%}.k67sub button{border:0;background:none;color:#fff;font:inherit;font-weight:700;padding:8px 16px;border-radius:999px;cursor:pointer;opacity:.75}.k67sub button.on{background:rgba(232,195,90,.95);color:#1b1a10;opacity:1}
+/* Clubhouse cards never spill their text */
+.mbtns{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))!important}.mbtns .mb{min-width:0}.mbtns .mb .h,.mbtns .mb .d{overflow-wrap:anywhere;word-break:normal;hyphens:auto}
+`;document.head.appendChild(st)})();
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
