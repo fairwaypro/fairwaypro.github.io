@@ -13779,6 +13779,22 @@ k94NoPerfect();setInterval(k94NoPerfect,1500);
 k94Off=function(){return false};
 addEventListener('keydown',e=>{if(e.code!=='Space')return;if(!$('#modal').hidden||/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||''))return;if(S.phase==='flight'){e.preventDefault();e.stopImmediatePropagation();S.ff=20}},true);
 
+
+// ---------- p95: Vs computer bots finish 5 to 12 over par (18 holes; shorter rounds scaled) ----------
+function k95Plan(p){const n=(S.holes&&S.holes.length)||18,pars=S.holes.map((_,i)=>S.pars[i]);
+ if(p.k95&&p.k95.n===n&&p.k95.r===S.k95r)return p.k95;
+ const lo=5*n/18,hi=12*n/18,T=Math.max(n>=3?1:0,Math.round(lo+Math.random()*(hi-lo)));
+ const d=new Array(n).fill(0);
+ // a couple of birdies make it look real, paid back with bogeys
+ const nb=Math.random()<.7?1+(Math.random()<.4?1:0):0;let need=T+nb;
+ for(let i=0;i<nb;i++){const k=Math.floor(Math.random()*n);if(d[k]===0)d[k]=-1;else need--}
+ let g=0;while(need>0&&g++<5000){const k=Math.floor(Math.random()*n);const cap=Math.random()<.18?2:1;if(d[k]>=0&&d[k]<cap){d[k]++;need--}}
+ p.k95={n,r:S.k95r,T,d};return p.k95}
+function k95Set(){if(S.mode!=='vs'||!S.players)return;S.players.forEach(p=>{if(!p.ai)return;const pl=k95Plan(p),k=S.k;if(k<pl.n&&S.pars[k]!=null){p.scores[k]=Math.max(1,S.pars[k]+pl.d[k]);p.preK=k}})}
+{const k=startRound;startRound=function(){S.k95r=Math.random();const r=k.apply(this,arguments);try{if(S.mode==='vs')S.players.forEach(p=>{if(p.ai)p.k95=null})}catch(e){}return r}}
+{const k=pkAIpre;pkAIpre=function(p){const r=k.apply(this,arguments);try{if(S.mode==='vs'&&p&&p.ai&&H&&!H.range){const pl=k95Plan(p);if(S.k<pl.n&&S.pars[S.k]!=null)p.scores[S.k]=Math.max(1,S.pars[S.k]+pl.d[S.k])}}catch(e){}return r}}
+{const k=finishHoleRound;finishHoleRound=function(){try{k95Set()}catch(e){}const r=k.apply(this,arguments);try{k95Set()}catch(e){}return r}}
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
