@@ -13923,6 +13923,69 @@ try{const k=k83TourPlay;k83TourPlay=function(){const r=k.apply(this,arguments);k
 {const k=pkPracOK;pkPracOK=function(){return k99Comp()?false:k.apply(this,arguments)}}
 {const k=pkOneTick;pkOneTick=function(dt){let ob;try{if(k99Comp()&&S.onebtn){ob=S.onebtn;S.onebtn=0}}catch(e){}const r=k.apply(this,arguments);if(ob)S.onebtn=ob;return r}}
 
+
+// ---------- p100: TV cameras avoid trees and hills; MyGolfer (archetype + attributes) for Career and Story ----------
+// line of sight from a camera spot to a target: terrain and tree canopies block it
+function k100Clear(c,t){try{for(let i=1;i<20;i++){const u=i/20,x=c.x+(t.x-c.x)*u,y=c.y+(t.y-c.y)*u,z=c.z+(t.z-c.z)*u;if(probe(H,x,z).h>y-.25)return false;
+  for(const tr of H.trees){const dx=tr.x-x,dz=tr.z-z;if(Math.abs(dx)>12||Math.abs(dz)>12)continue;const r=Math.max(1,(tr.r||2.5)*.9);if(dx*dx+dz*dz<r*r&&y<(tr.y||0)+(tr.h||8)+.5)return false}}return true}catch(e){return true}}
+{const k=k78Fix;k78Fix=function(){if(K78.noTv&&K78.noTv===S.shot)return null;const f=k.apply(this,arguments);try{if(!f||!K78.land)return f;const L=K78.land,tgt={x:L.x,y:L.h+1,z:L.z};if(k100Clear(f,tgt))return f;
+  const sh=S.shot,ax=sh.aimDir.x,az=sh.aimDir.z,sx=-az,sz=ax;const base=f.kind==='flag'?{x:H.pin.x,z:H.pin.z}:{x:L.x,z:L.z};
+  for(const[back,side,up]of[[26,15,5.5],[26,-15,5.5],[18,9,7],[18,-9,7],[34,0,9],[12,14,4],[12,-14,4],[40,20,14],[40,-20,14],[22,0,18]]){const x=base.x+ax*back+sx*side,z=base.z+az*back+sz*side,g=probe(H,x,z).h,c={x,y:Math.max(g+2.2,(f.kind==='flag'?(H.pin.h||g):L.h)+up),z,kind:f.kind};if(k100Clear(c,tgt))return c}
+  K78.noTv=S.shot;return null}catch(e){return f}}}// null: no clear TV spot, so the normal follow camera keeps the ball in view
+
+// ---- MyGolfer
+const K100={A:[
+ {id:'bomber',n:'Bomber',ic:'💥',d:'Long off the tee and strong out of the rough. Harder to keep straight and to score around the greens.',a:{pow:72,acc:52,sg:55,put:55,rec:70,shp:56}},
+ {id:'tech',n:'Technician',ic:'🎯',d:'Pure, repeatable ball striking. Fairways and greens. Not the longest hitter.',a:{pow:56,acc:72,sg:60,put:60,rec:55,shp:60}},
+ {id:'wizard',n:'Wizard',ic:'🪄',d:'Magic around the greens and out of bunkers. Average power and putting.',a:{pow:58,acc:58,sg:74,put:58,rec:66,shp:58}},
+ {id:'putter',n:'Green Reader',ic:'⛳',d:'Lethal with the putter. Gives up some distance and recovery.',a:{pow:55,acc:60,sg:62,put:76,rec:54,shp:56}},
+ {id:'shaper',n:'Shotmaker',ic:'🌀',d:'Bends it both ways on command. Solid all-round, nothing elite but shaping.',a:{pow:60,acc:62,sg:60,put:58,rec:58,shp:76}}],
+ K:[['pow','Power','Driver and wood distance'],['acc','Accuracy','Perfect window on full swings'],['sg','Short game','Wedge timing window'],['put','Putting','Putting timing window'],['rec','Recovery','Less distance lost from rough and sand'],['shp','Shaping','How much spin bends the ball']]};
+function k100St(){return LS.get('fp_k100',null)}
+function k100Save(o){LS.set('fp_k100',o)}
+function k100Ovr(a){const v=Object.values(a);return Math.round(v.reduce((x,y)=>x+y,0)/v.length)}
+function k100On(){try{if(k99Comp())return false;const o=k100St();return !!(o&&o.arch&&(S.mode==='career'||S.k24open))}catch(e){return false}}
+function k100A(k){const o=k100St();return o&&o.a?o.a[k]:60}
+{const k=shotParams;shotParams=function(pw,dev){const r=k.apply(this,arguments);try{if(k100On()&&S.club!==13){if(S.club<=3){const m=1+(k100A('pow')-60)*.0015;r.carry*=m;r.v*=Math.sqrt(m)}r.side*=1+(k100A('shp')-60)*.006}}catch(e){}return r}}
+{const k=winFor;winFor=function(ci,L,set){let w=k.apply(this,arguments);try{if(k100On()){const a=ci===13?k100A('put'):ci>=9&&ci<=12?k100A('sg'):k100A('acc');w*=1+(a-60)*.006}}catch(e){}return w}}
+{const k=lie;lie=function(s,ci){const r=k.apply(this,arguments);try{if(k100On()&&r&&r.m<1){const f=Math.max(0,Math.min(.5,(k100A('rec')-50)/200));r.m=r.m+(1-r.m)*f}}catch(e){}return r}}
+function k100Bars(a){return K100.K.map(([k,n,d])=>`<div style="display:flex;align-items:center;gap:8px;margin:5px 0"><div style="width:96px;font-weight:700">${n}</div><div style="flex:1;height:9px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden"><i style="display:block;height:100%;width:${a[k]}%;background:linear-gradient(90deg,#3f8f4f,#e8c35a)"></i></div><b style="width:26px;text-align:right">${a[k]}</b></div>`).join('')}
+function k100Create(after){const cards=K100.A.map(t=>`<button class="mb" data-k100a="${t.id}" style="text-align:left"><div class="h">${t.ic} ${t.n} · OVR ${k100Ovr(t.a)}</div><div class="d">${t.d}</div></button>`).join('');
+ modal(`<h2>Create your MyGolfer</h2><div class="sm">Pick an archetype for Career and Story. It sets your starting attributes, and you earn points to raise them by playing. Online, Daily and Tour League always use the same stats for everyone.</div><div class="mbtns" style="margin-top:10px">${cards}</div><div class="mact"><button data-a="close">Later</button></div>`);
+ $('#modal').querySelectorAll('[data-k100a]').forEach(b=>b.onclick=e=>{e.stopPropagation();const t=K100.A.find(x=>x.id===b.dataset.k100a);k100Save({arch:t.id,a:Object.assign({},t.a),pts:3,log:[]});$('#modal').hidden=true;toast(`${t.n} created · 3 attribute points to spend`,2600);try{(after||career)()}catch(x){}})}
+function k100Panel(){const o=k100St();if(!o||!o.arch)return`<div class="card" style="margin:10px 0"><b>MyGolfer</b><div class="sm">Create your golfer: pick an archetype and build your attributes.</div><div class="mact" style="justify-content:flex-start;margin-top:8px"><button class="p" data-k100="new">Create MyGolfer</button></div></div>`;
+ const t=K100.A.find(x=>x.id===o.arch)||K100.A[0];
+ return`<div class="card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;align-items:center"><b>${t.ic} MyGolfer · ${t.n}</b><span class="big" style="font-size:26px;color:#e8c35a">OVR ${k100Ovr(o.a)}</span></div>${k100Bars(o.a)}<div class="sm" style="margin-top:6px">${o.pts||0} attribute point${o.pts===1?'':'s'} to spend · earn them by finishing rounds, top 10s and wins</div><div class="mact" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px">${(o.pts||0)>0?K100.K.map(([k,n])=>`<button data-k100="+${k}" ${o.a[k]>=99?'disabled':''}>+ ${n}</button>`).join(''):''}<button data-k100="new">Change archetype</button></div></div>`}
+function k100Hook(rerender){try{const box=M.querySelector('.hdr');if(!box||M.querySelector('#k100p'))return;const d=document.createElement('div');d.id='k100p';d.innerHTML=k100Panel();box.after(d);
+ d.querySelectorAll('[data-k100]').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.k100;if(v==='new')return k100Create(rerender);const o=k100St();if(!o||!(o.pts>0))return;const key=v.slice(1);if(o.a[key]>=99)return;o.a[key]++;o.pts--;k100Save(o);d.innerHTML='';d.remove();k100Hook(rerender)})}catch(e){}}
+{const k=career;career=function(){const r=k.apply(this,arguments);try{k100Hook(career);if(!k100St()&&!K100.asked){K100.asked=1;setTimeout(()=>k100Create(career),300)}}catch(e){}return r}}
+try{const k=k24Menu;k24Menu=function(){const r=k.apply(this,arguments);try{k100Hook(()=>k24Menu())}catch(e){}return r}}catch(e){}
+// attribute points: 1 per finished round of 9+ holes (not competitive), +3 career event, +2 top 10, +5 win
+{const k=endRound;endRound=function(){const r=k.apply(this,arguments);try{const o=k100St();if(o&&o.arch&&!k99Comp()&&S.holes.length>=9&&S.mode!=='range'){let g=1;if(S.mode==='career'){g+=3;const P=prof(),h=P.hist[P.hist.length-1],pos=h?parseInt(String(h.pos).replace('T','')):99;if(pos<=10)g+=2;if(pos===1)g+=5}
+  o.pts=(o.pts||0)+g;k100Save(o);setTimeout(()=>{try{toast(`MyGolfer +${g} attribute point${g>1?'s':''}`,2200)}catch(e){}},1600)}}catch(e){}return r}}
+
+
+// ---------- p101: greens audit fixes. Extra smoothing passes on every green (the first repair stopped early on big
+// mountain greens) and pins on steep spots are moved to the flattest nearby spot on the green ----------
+function k101Green(H){try{const K=H.k91;if(!K||K.none||!H.green)return;const c=K.c,nx=K.nx,nz=K.nz,G=H.green;
+ const rad=Math.max(G.rl||20,G.rw||20,20)+12,i0=Math.max(1,Math.floor((G.x-rad-K.x0)/c)),i1=Math.min(nx-2,Math.ceil((G.x+rad-K.x0)/c)),j0=Math.max(1,Math.floor((G.z-rad-K.z0)/c)),j1=Math.min(nz-2,Math.ceil((G.z+rad-K.z0)/c));
+ const w=i1-i0+1,hgt=j1-j0+1;if(w<3||hgt<3)return;const h=new Float32Array(w*hgt),h0=new Float32Array(w*hgt),L=new Float32Array(w*hgt);
+ for(let j=0;j<hgt;j++)for(let i=0;i<w;i++){const x=K.x0+(i0+i)*c,z=K.z0+(j0+j)*c,p=probe(H,x,z),k=j*w+i;h[k]=h0[k]=p.h;L[k]=p.s===GREEN?.05:p.s===FRINGE?.09:0}
+ const R=.72*c;let moved=1;for(let it=0;it<500&&moved;it++){moved=0;
+  for(let j=0;j<hgt;j++)for(let i=0;i<w-1;i++){const a=j*w+i,b=a+1;if(!L[a]||!L[b])continue;const lim=Math.min(L[a],L[b])*R,d=h[b]-h[a],ad=Math.abs(d);if(ad>lim){const m=(ad-lim)*.5*Math.sign(d);h[a]+=m;h[b]-=m;moved=1}}
+  for(let j=0;j<hgt-1;j++)for(let i=0;i<w;i++){const a=j*w+i,b=a+w;if(!L[a]||!L[b])continue;const lim=Math.min(L[a],L[b])*R,d=h[b]-h[a],ad=Math.abs(d);if(ad>lim){const m=(ad-lim)*.5*Math.sign(d);h[a]+=m;h[b]-=m;moved=1}}}
+ const dl=new Float32Array(w*hgt);let any=0;for(let k=0;k<w*hgt;k++){if(L[k]){dl[k]=h[k]-h0[k];if(Math.abs(dl[k])>.004)any=1}}if(!any)return;
+ for(let pass=0;pass<5;pass++){const n2=dl.slice();for(let j=1;j<hgt-1;j++)for(let i=1;i<w-1;i++){const k=j*w+i;if(L[k])continue;let s=0,n=0;for(const kk of[k-1,k+1,k-w,k+w])if(dl[kk]){s+=dl[kk];n++}if(n)n2[k]=s/n*.75}dl.set(n2)}
+ if(!K.D)K.D=new Float32Array(nx*nz);for(let j=0;j<hgt;j++)for(let i=0;i<w;i++){const v=dl[j*w+i];if(v)K.D[(j0+j)*nx+(i0+i)]+=v}
+ for(const t of H.trees||[]){if(Math.abs(t.x-G.x)<rad&&Math.abs(t.z-G.z)<rad){const fx=Math.round((t.x-K.x0)/c)-i0,fz=Math.round((t.z-K.z0)/c)-j0;if(fx>=0&&fz>=0&&fx<w&&fz<hgt)t.y=(t.y||0)+dl[fz*w+fx]}}
+}catch(e){console.warn('k101',e)}}
+function k101Slope(H,x,z){const e=.5,a=probe(H,x+e,z).h-probe(H,x-e,z).h,b=probe(H,x,z+e).h-probe(H,x,z-e).h;return Math.hypot(a,b)/(2*e)}
+function k101Edge(H,x,z){for(let r=.5;r<6;r+=.5)for(let a=0;a<6.28;a+=.4)if(probe(H,x+Math.cos(a)*r,z+Math.sin(a)*r).s!==GREEN)return r;return 6}
+function k101Pin(H){try{if(!H.pin)return;const p=H.pin;const s0=k101Slope(H,p.x,p.z);if(s0<=.04)return;let best=null,bs=s0;
+ for(let r=1;r<=12;r+=1)for(let a=0;a<6.28;a+=.35){const x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;if(probe(H,x,z).s!==GREEN)continue;const s=k101Slope(H,x,z);if(s<bs-.005&&s<=.04&&k101Edge(H,x,z)>=2.5){bs=s;best={x,z}}}
+ if(best){p.x=best.x;p.z=best.z;p.h=probe(H,best.x,best.z).h;H.k101pin=+bs.toFixed(3)}}catch(e){}}
+{const k=genHole;genHole=function(){const H=k.apply(this,arguments);try{if(H&&!H.range&&!(COURSES[H.ci]&&COURSES[H.ci].custom)){k101Green(H);k101Pin(H)}}catch(e){}return H}}
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
