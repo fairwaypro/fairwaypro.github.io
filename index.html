@@ -10693,8 +10693,8 @@ function k89TgBuild(){try{if(!K89.tg||!H||!H.range||!holeG)return;const G=new TH
 function k89TgHud(){let d=document.getElementById('k89tg');if(!K89.tg||S.mode!=='range'){if(d)d.remove();return}if(!d){d=document.createElement('div');d.id='k89tg';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 8px);z-index:8200;background:rgba(8,20,14,.88);border:1px solid #F7D574;border-radius:12px;padding:7px 16px;color:#fff;font:700 14px Inter,sans-serif;pointer-events:none;white-space:nowrap';document.body.appendChild(d)}
  const t=K89.tg;d.innerHTML=`🎯 TARGET GOLF · Ball ${Math.min(t.n+1,t.max)}/${t.max} · <span style="color:#F7D574">${t.pts} pts</span>${t.best?` · Best ${t.best}`:''}`}
 {const k=shoot;shoot=function(){const r=k.apply(this,arguments);try{if(K89.tg&&S.mode==='range'&&!K89.tg.done){K89.tg.n++;K89.tg.wait=1;const id=K89.tg.n;setTimeout(()=>{if(K89.tg&&K89.tg.wait&&K89.tg.n===id){K89.tg.wait=0;K89.tg.log.push(0);k89TgNext()}},45000)}}catch(e){}return r}}
-{const k=rest;rest=function(){try{if(K89.tg&&S.mode==='range'&&H&&H.range&&K89.tg.wait){K89.tg.wait=0;const b=ball.position;let got=0,why='';for(const t of K89.tg.t||[]){const d=Math.hypot(b.x-t.x,b.z-t.z);if(d<9){const mult=d<2.6?3:d<5.6?2:1,base=Math.round(t.yd/10);got=Math.max(got,base*mult);why=`${t.yd} yd target${mult===3?' · BULLSEYE':mult===2?' · inner ring':''}`}}
-  K89.tg.pts+=got;K89.tg.log.push(got);setTimeout(()=>{try{banner(got?`+${got}`:'Miss',got?why:'No target')}catch(e){toast(got?`+${got} · ${why}`:'Miss',1800)}},100);k89TgHud();setTimeout(k89TgNext,0)}}catch(e){}return k.apply(this,arguments)}}
+{const k=rest;rest=function(){try{if(K89.tg&&S.mode==='range'&&H&&H.range&&K89.tg.wait){K89.tg.wait=0;const b=ball.position;let got=0,why='',nd=1e9,nt=null;for(const t of K89.tg.t||[]){const d=Math.hypot(b.x-t.x,b.z-t.z);if(d<nd){nd=d;nt=t}if(d<9){const mult=d<2.6?3:d<5.6?2:1,base=Math.round(t.yd/10);got=Math.max(got,base*mult);why=`${t.yd} yd target${mult===3?' · BULLSEYE':mult===2?' · inner ring':''}`}}
+  K89.tg.pts+=got;K89.tg.log.push(got);setTimeout(()=>{try{banner(got?`+${got}`:'Miss',got?why:(nt?`${Math.max(1,Math.round((nd-9)/.9144))} yd outside the ${nt.yd} yd target`:'No target'))}catch(e){toast(got?`+${got} · ${why}`:'Miss',1800)}},100);k89TgHud();setTimeout(k89TgNext,0)}}catch(e){}return k.apply(this,arguments)}}
 // a ball lost in water or out of bounds gets re-teed without resting: count it as a miss then
 {const k=prepareShot;prepareShot=function(){try{if(K89.tg&&K89.tg.wait&&S.mode==='range'){K89.tg.wait=0;K89.tg.log.push(0);setTimeout(()=>{try{banner('Miss','Lost ball')}catch(e){}},50);setTimeout(k89TgNext,0)}}catch(e){}return k.apply(this,arguments)}}
 function k89TgNext(){const t=K89.tg;if(!t)return;k89TgHud();if(t.n>=t.max&&!t.done){t.done=1;setTimeout(k89TgEnd,2400)}}
@@ -13797,6 +13797,131 @@ function k95Set(){if(S.mode!=='vs'||!S.players)return;S.players.forEach(p=>{if(!
 {const k=startRound;startRound=function(){S.k95r=Math.random();const r=k.apply(this,arguments);try{if(S.mode==='vs')S.players.forEach(p=>{if(p.ai)p.k95=null})}catch(e){}return r}}
 {const k=pkAIpre;pkAIpre=function(p){const r=k.apply(this,arguments);try{if(S.mode==='vs'&&p&&p.ai&&H&&!H.range){const pl=k95Plan(p);if(S.k<pl.n&&S.pars[S.k]!=null)p.scores[S.k]=Math.max(1,S.pars[S.k]+pl.d[S.k])}}catch(e){}return r}}
 {const k=finishHoleRound;finishHoleRound=function(){try{k95Set()}catch(e){}const r=k.apply(this,arguments);try{k95Set()}catch(e){}return r}}
+
+
+// ---------- p96: polish fixes: aim arc starts ahead of the ball, club head rests behind the ball, real night lighting ----------
+{const k=setArc;setArc=function(pts,r){try{if(pts&&pts.length>3&&ball){const b=ball.position;let i=0;while(i<pts.length-3&&Math.hypot(pts[i][0]-b.x,pts[i][2]-b.z)<4)i++;if(i>0)pts=pts.slice(i)}r=(r||.08)*.6}catch(e){}return k.call(this,pts,r)}}
+{const k=placeGolfer;placeGolfer=function(){const r=k.apply(this,arguments);try{if(golfer&&golfer.visible&&S.club!==13&&ball){const a=S.aim;golfer.position.x-=Math.sin(a)*.07;golfer.position.z-=Math.cos(a)*.07}}catch(e){}return r}}
+{const k=applyWeather;applyWeather=function(w){const r=k.apply(this,arguments);try{const night=O2.night&&w!=='rain';if(night){hemi.intensity=.13;hemi.color.setHex(0x6070a8);hemi.groundColor.setHex(0x141c0e);sun.intensity=.12;try{R3.toneMappingExposure=.82}catch(e){}
+  if(K86&&K86.lights)K86.lights.traverse(o=>{if(o.isPointLight){o.intensity=.7;o.distance=95;o.decay=2}})}else{try{if(R3.toneMappingExposure===.82)R3.toneMappingExposure=1.12}catch(e){}}}catch(e){}return r}}
+// ball looked black on some graphics chips: its reflection map rendered black. A plain lit white ball always shows
+{const k=R3.render.bind(R3);R3.render=function(sc,c){try{const m=ball&&ball.material;if(m&&m.envMap){m.envMap=null;m.needsUpdate=true}}catch(e){}return k(sc,c)}}
+// keep the caption toast and make-% pill below the top button rows (they covered the buttons on phones)
+setInterval(()=>{try{if(S.phase==='menu')return;let mb=0;document.querySelectorAll('#mapcol .pill,#top .pill').forEach(e=>{if(e.offsetParent){const r=e.getBoundingClientRect();if(r.bottom>mb&&r.top<innerHeight*.5)mb=r.bottom}});if(!mb)return;const t=$('#toast'),p=$('#k2pill');if(t)t.style.top=Math.round(mb+8)+'px';if(p)p.style.top=Math.round(mb+(t&&t.classList.contains('show')?58:8))+'px'}catch(e){}},400);
+// putt break-point marker kept a stale size from a far camera and filled the screen as a big orange disc: resize it every frame
+{const k=R3.render.bind(R3);R3.render=function(a,c){try{if(typeof k2Apex!=='undefined'&&k2Apex.visible){const d=cam.position.distanceTo(k2Apex.position);k2Apex.scale.setScalar(Math.min(3,Math.max(.6,d/6)))}}catch(e){}return k(a,c)}}
+// short screens (phones held sideways): the lobby cards were squashed and the Play button was cut off. Let the left column scroll instead
+try{const st=document.createElement('style');st.textContent='@media (max-height:560px){.k39col{overflow-y:auto!important;overscroll-behavior:contain;padding-bottom:10px}.k39col>*{flex-shrink:0!important}.k39c.k39gm,.k39c.k82gm{overflow:visible!important}}';document.head.appendChild(st)}catch(e){}
+
+
+// ---------- p97: shot clips, share card + challenge links, loading overlay never gets stuck ----------
+// loading overlay: hidden whenever the menu is up, and a watchdog if a hole takes too long
+setInterval(()=>{try{const l=$('#load');if(l&&!l.hidden&&(S.phase==='menu'||(M&&!M.hidden)))l.hidden=true}catch(e){}},1000);
+{const k=home;home=function(){try{$('#load').hidden=true}catch(e){}return k.apply(this,arguments)}}
+
+// ---- shot clips: every shot is recorded (game view + logo), "Save clip" button for a few seconds after
+const K97={rec:null,cv:null,cx:null,chunks:[],blob:null,on:false,t0:0,mime:''};
+try{if(O2.k97c==null)O2.k97c=1;const g=K2OPT.find(x=>x[0]==='Swing & putting');if(g&&!g[1].some(r=>r[0]==='k97c'))g[1].push(['k97c','Shot clips (Save clip button after each shot)',[[1,'On'],[0,'Off']]])}catch(e){}
+function k97Ok(){try{return +O2.k97c!==0&&window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream&&window.top===window&&!K97.dead}catch(e){return false}}
+function k97Mime(){for(const m of['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'])try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}return ''}
+function k97Start(){try{if(!k97Ok()||K97.on||!H||H.range&&S.mode!=='range')return;const src=R3.domElement,sc=Math.min(1,1280/Math.max(src.width,src.height));
+  if(!K97.cv){K97.cv=document.createElement('canvas');K97.cx=K97.cv.getContext('2d')}K97.cv.width=Math.round(src.width*sc/2)*2;K97.cv.height=Math.round(src.height*sc/2)*2;
+  K97.mime=k97Mime();const st=K97.cv.captureStream(30);K97.chunks=[];K97.rec=new MediaRecorder(st,K97.mime?{mimeType:K97.mime,videoBitsPerSecond:6e6}:{videoBitsPerSecond:6e6});
+  K97.rec.ondataavailable=e=>{if(e.data&&e.data.size)K97.chunks.push(e.data)};K97.rec.onstop=()=>{try{K97.blob=new Blob(K97.chunks,{type:(K97.rec&&K97.rec.mimeType)||K97.mime||'video/webm'});k97Offer()}catch(e){}};
+  K97.on=true;K97.t0=performance.now();K97.rec.start(500)}catch(e){K97.dead=1;K97.on=false}}
+function k97Stop(){try{if(K97.on&&K97.rec&&K97.rec.state!=='inactive'){K97.on=false;K97.rec.stop()}}catch(e){K97.on=false}}
+function k97Draw(){try{if(!K97.on)return;const c=K97.cx,W=K97.cv.width,Hh=K97.cv.height;c.drawImage(R3.domElement,0,0,W,Hh);const f=Math.round(Hh*.035);c.font=`700 ${f}px Georgia,serif`;c.textAlign='right';c.textBaseline='bottom';c.fillStyle='rgba(0,0,0,.45)';c.fillText('FAIRWAY PRO · fairwaypro.github.io',W-f*.6+2,Hh-f*.5+2);c.fillStyle='rgba(255,246,220,.92)';c.fillText('FAIRWAY PRO · fairwaypro.github.io',W-f*.6,Hh-f*.5);
+  if(performance.now()-K97.t0>16000)k97Stop()}catch(e){}}
+{const k=R3.render.bind(R3);R3.render=function(a,b){const r=k(a,b);if(K97.on)k97Draw();return r}}
+{const k=fire;fire=function(){try{k97Hide();k97Start()}catch(e){}return k.apply(this,arguments)}}
+{const k=prepareShot;prepareShot=function(){const r=k.apply(this,arguments);try{if(K97.on)setTimeout(k97Stop,0)}catch(e){}return r}}
+{const k=holed;holed=function(){const r=k.apply(this,arguments);try{if(K97.on)setTimeout(k97Stop,2600)}catch(e){}return r}}
+{const k=home;home=function(){try{k97Stop();k97Hide();K97.blob=null}catch(e){}return k.apply(this,arguments)}}
+function k97Hide(){const b=document.getElementById('k97b');if(b)b.remove()}
+function k97Offer(){try{if(!K97.blob||K97.blob.size<20000||S.phase==='menu')return;k97Hide();const b=document.createElement('button');b.id='k97b';b.textContent='🎬 Save clip';
+  b.style.cssText='position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;padding:10px 16px;border-radius:999px;border:1px solid rgba(232,195,90,.6);background:rgba(16,32,22,.9);color:#f6e7b8;font:700 15px Georgia,serif;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer';
+  b.onclick=e=>{e.stopPropagation();k97Save()};document.body.appendChild(b);clearTimeout(K97.ht);K97.ht=setTimeout(k97Hide,9000)}catch(e){}}
+function k97Save(){try{const bl=K97.blob;if(!bl)return;const ext=/mp4/.test(bl.type)?'mp4':'webm',name=`fairway-pro-shot.${ext}`,file=new File([bl],name,{type:bl.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})&&/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)){navigator.share({files:[file],title:'Fairway Pro shot',text:'Check this shot in Fairway Pro ⛳ fairwaypro.github.io'}).catch(()=>{})}
+  else{const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Clip saved to your downloads',2000)}k97Hide()}catch(e){toast('Could not save the clip',1800)}}
+
+// ---- share card + challenge link after a round
+const K97S={base:'https://fairwaypro.github.io/'};
+function k97Card(){const n=S.holes.length,me=S.players[0],c=COURSES[S.ci],tp=toPar(me,n),t=tot(me,n);const W=1080,Hh=1350,cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const x=cv.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,Hh);g.addColorStop(0,'#0f2a1c');g.addColorStop(.55,'#173d27');g.addColorStop(1,'#0a1d13');x.fillStyle=g;x.fillRect(0,0,W,Hh);
+ try{try{R3.render(scene,cam)}catch(e){}x.globalAlpha=.55;x.drawImage(R3.domElement,0,0,R3.domElement.width,R3.domElement.height*.62,0,0,W,W*.62);x.globalAlpha=1;const f=x.createLinearGradient(0,W*.3,0,W*.6);f.addColorStop(0,'rgba(15,42,28,0)');f.addColorStop(1,'#163a25');x.fillStyle=f;x.fillRect(0,W*.3,W,W*.33)}catch(e){}
+ x.textAlign='center';x.fillStyle='#e8c35a';x.font='700 54px Georgia,serif';x.fillText('FAIRWAY PRO',W/2,110);
+ x.fillStyle='#f6efd8';x.font='600 46px Georgia,serif';x.fillText(c.name,W/2,560);x.font='34px Georgia,serif';x.fillStyle='rgba(246,239,216,.75)';x.fillText(`${n} holes · par ${S.pars.slice(0,n).reduce((a,b)=>a+b,0)}`,W/2,612);
+ x.fillStyle='#ffffff';x.font='700 260px Georgia,serif';x.fillText(String(t),W/2,890);x.fillStyle=tp<0?'#ff8a7a':tp>0?'#9fd0ff':'#e8c35a';x.font='700 90px Georgia,serif';x.fillText(fmtPar(tp),W/2,1000);
+ let bir=0,par=0,bog=0;for(let i=0;i<n;i++){const d=(me.scores[i]||0)-S.pars[i];if(d<0)bir++;else if(d===0)par++;else bog++}
+ x.font='34px Georgia,serif';x.fillStyle='rgba(246,239,216,.85)';x.fillText(`${bir} ${bir===1?'birdie':'birdies'} or better · ${par} ${par===1?'par':'pars'} · ${bog} over par`,W/2,1080);
+ x.fillStyle='#e8c35a';x.font='700 44px Georgia,serif';x.fillText('Can you beat me?',W/2,1180);x.fillStyle='rgba(246,239,216,.9)';x.font='36px Georgia,serif';x.fillText('fairwaypro.github.io',W/2,1240);return cv}
+function k97Link(){const n=S.holes.length,me=S.players[0];const d={c:S.ci,s:tot(me,n),p:toPar(me,n),h:n,f:S.holes[0]||0,n:(me.name||'A friend').slice(0,20)};return K97S.base+'?ch='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(d)))))}
+function k97Share(){try{const cv=k97Card(),link=k97Link(),txt=`I shot ${tot(S.players[0],S.holes.length)} (${fmtPar(toPar(S.players[0],S.holes.length))}) at ${COURSES[S.ci].name} in Fairway Pro. Can you beat it? ⛳`;
+  cv.toBlob(bl=>{try{const file=new File([bl],'fairway-pro-score.png',{type:'image/png'});
+   if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],text:txt+' '+link}).catch(()=>{});return}
+   if(window.top===window){const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='fairway-pro-score.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+   try{navigator.clipboard.writeText(txt+' '+link)}catch(e){}toast(window.top===window?'Score card saved · challenge link copied':'Challenge link copied',2400)}catch(e){}},'image/png')}catch(e){toast('Could not make the score card',1800)}}
+{const k=endRound;endRound=function(){const r=k.apply(this,arguments);try{if(S.mode==='range'||!S.players||!S.players[0]||S.mode==='mp')return r;const n=S.holes.length,me=S.players[0];
+  const box=document.querySelector('#modal .mact');if(box&&!document.getElementById('k97sh')){const b=document.createElement('button');b.id='k97sh';b.textContent='Share score · challenge a friend';b.onclick=e=>{e.stopPropagation();k97Share()};box.prepend(b)}
+  if(K97S.ch&&K97S.ch.c===S.ci&&K97S.ch.h===n){const mine=tot(me,n),beat=mine<K97S.ch.s,tie=mine===K97S.ch.s;const sm=document.querySelector('#modal .sm');const line=document.createElement('div');line.className='sm';line.style.cssText='margin-top:6px;font-weight:700;color:'+(beat?'#7be39a':tie?'#e8c35a':'#ff8a7a');line.textContent=beat?`You beat ${K97S.ch.n}'s ${K97S.ch.s}! 🏆`:tie?`Tied with ${K97S.ch.n} at ${K97S.ch.s}`:`${K97S.ch.n} still leads with ${K97S.ch.s}. Try again!`;if(sm)sm.after(line);K97S.ch=null}}catch(e){}return r}}
+// open a challenge link
+function k97ReadCh(){try{const q=new URLSearchParams(location.search).get('ch');if(!q)return null;const d=JSON.parse(decodeURIComponent(escape(atob(q))));if(!(d.c>=0&&d.c<COURSES.length&&d.s>0&&[3,9,18].includes(d.h)))return null;d.n=String(d.n||'A friend').replace(/[<>&"]/g,'').slice(0,20);return d}catch(e){return null}}
+function k97ShowCh(){const d=k97ReadCh();if(!d)return;const c=COURSES[d.c];
+ modal(`<h2>You've been challenged ⛳</h2><div class="sm"><b>${d.n}</b> shot <b>${d.s}</b> (${fmtPar(d.p)}) on <b>${esc(c.name)}</b>, ${d.h} holes. Can you beat it?</div><div class="mact"><button class="p" data-a="k97go">Take the challenge</button><button data-a="close">Not now</button></div>`);
+ const go=$('#modal').querySelector('[data-a="k97go"]');if(go)go.onclick=e=>{e.stopPropagation();try{K97S.ch=d;$('#modal').hidden=true;try{closeMenu&&closeMenu()}catch(x){}S.mode='quick';S.daily=null;S.chal=null;S.online=0;S.ci=d.c;const st=d.h===18?0:(d.f||0);S.holes=[...Array(d.h).keys()].map(i=>(st+i)%18);S.wx='sunny';S.opp=1;S.np=1;S.names=SU.names;ball.visible=true;startRound();try{history.replaceState(null,'',location.pathname)}catch(x){}}catch(x){toast('Could not start the challenge',1800)}}}
+setTimeout(()=>{try{if(S.phase==='menu')k97ShowCh()}catch(e){}},2500);
+
+
+// ---------- p98: Brink Challenge (idea from Golf Rival): stop the ball as close to the flag as you can, but holing it scores nothing ----------
+const K98={Y:[60,75,90,105,120,135,150]};
+function k98Start(){try{k89TgStart();const t=K89.tg;if(!t)return;t.max=10;t.brink=1;t.best=LS.get('fp_k98b',0);t.yd=K98.Y[Math.floor(Math.random()*K98.Y.length)];try{k89TgHud()}catch(e){}
+  setTimeout(()=>{try{toast('Brink Challenge: 10 balls. Stop it close to the flag. Holing it scores 0!',4200)}catch(e){}},400)}catch(e){toast('Could not start Brink',1800)}}
+function k98Flag(){try{const t=K89.tg;if(!t||!t.brink||!H||!H.range||!holeG)return;if(t.g){holeG.remove(t.g)}const G=new THREE.Group(),dz=t.yd/1.0936,x=H.tee.x,z=H.tee.z+1+dz,y=probe(H,x,z).h;
+  const cols=[[0,.9,0xffe066,.95],[.9,2.7,0xff7a59,.7],[2.7,5.5,0x59b7ff,.5],[5.5,9.1,0xffffff,.28]];for(const[r0,r1,c,o]of cols){const m=new THREE.Mesh(new THREE.RingGeometry(Math.max(r0,.2),r1,48),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,side:THREE.DoubleSide,depthWrite:false,fog:false}));m.rotation.x=-Math.PI/2;m.position.set(x,y+.05,z);m.renderOrder=3;G.add(m)}
+  const cup=new THREE.Mesh(new THREE.CircleGeometry(.16,24),new THREE.MeshBasicMaterial({color:0x050505}));cup.rotation.x=-Math.PI/2;cup.position.set(x,y+.06,z);G.add(cup);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,2.4,8),new THREE.MeshStandardMaterial({color:0xf2f2f2}));pole.position.set(x,y+1.2,z);G.add(pole);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(.8,.5),new THREE.MeshStandardMaterial({color:0xd9342b,side:THREE.DoubleSide}));fl.position.set(x+.4,y+2.15,z);G.add(fl);
+  const bm=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,40,10,1,true),new THREE.MeshBasicMaterial({color:0xffe066,transparent:true,opacity:.28,depthWrite:false,fog:false,side:THREE.DoubleSide}));bm.position.set(x,y+20,z);G.add(bm);try{const lb=k83Label('🚩 '+t.yd+' yd','#ffe066');lb.scale.set(14,3.5,1);lb.position.set(x,y+7,z);G.add(lb)}catch(e){}
+  holeG.add(G);t.g=G;t.fx=x;t.fz=z}catch(e){}}
+// brink uses its own single flag instead of the Target Golf rings
+{const k=k89TgBuild;k89TgBuild=function(){if(K89.tg&&K89.tg.brink){K89.tg.t=[];return k98Flag()}return k.apply(this,arguments)}}
+{const k=rest;rest=function(){try{const t=K89.tg;if(t&&t.brink&&S.mode==='range'&&H&&H.range&&t.wait){t.wait=0;const b=ball.position,d=Math.hypot(b.x-t.fx,b.z-t.fz);let got=0,why;
+   if(d<.22){got=0;why='Holed it! On the brink means close, not in'}else if(d<.9){got=100;why='Within a yard!'}else if(d<2.7){got=60;why=`${Math.round(d/.9144)} yd away`}else if(d<5.5){got=30;why=`${Math.round(d/.9144)} yd away`}else if(d<9.1){got=10;why=`${Math.round(d/.9144)} yd away`}else{got=0;why=`${Math.round(d/.9144)} yd away`}
+   t.pts+=got;t.log.push(got);setTimeout(()=>{try{banner(d<.22?'In the hole: 0':got?`+${got}`:'Miss',why)}catch(e){}},100);
+   const last=t.yd;let ny=last;for(let i=0;i<6&&ny===last;i++)ny=K98.Y[Math.floor(Math.random()*K98.Y.length)];t.yd=ny;setTimeout(()=>{try{k98Flag()}catch(e){}},2300);k89TgHud();setTimeout(k89TgNext,0)}}catch(e){}return k.apply(this,arguments)}}
+{const k=k89TgHud;k89TgHud=function(){const r=k.apply(this,arguments);try{const t=K89.tg,d=document.getElementById('k89tg');if(t&&t.brink&&d)d.innerHTML=`🚩 BRINK · Ball ${Math.min(t.n+1,t.max)}/${t.max} · Flag ${t.yd} yd · <span style="color:#F7D574">${t.pts} pts</span>${t.best?` · Best ${t.best}`:''}`}catch(e){}return r}}
+{const k=k89TgEnd;k89TgEnd=function(){const t=K89.tg;if(!t||!t.brink)return k.apply(this,arguments);const nb=t.pts>(t.best||0);if(nb)LS.set('fp_k98b',t.pts);const coins=Math.round(t.pts/5);try{const P=prof();P.money=(P.money||0)+coins;LS.set('fp_career',P)}catch(e){}
+  const close=t.log.filter(v=>v>=60).length;openMenu(`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Brink Challenge</h2></div><div class="card" style="text-align:center"><div class="sm">Final score</div><div class="big" style="font-size:54px;color:#F7D574">${t.pts}</div><div class="sm">${close} of ${t.max} inside 3 yards${nb?' · <b style="color:#3ddc84">New best!</b>':` · Best ${t.best}`} · +${coins} coins</div></div><div class="mbtns" style="margin-top:12px"><button class="mb primary" data-pk="k98:b"><div class="h">Play again</div></button><button class="mb" data-go="home"><div class="h">Done</div></button></div>`);K89.tg=null;k89TgHud()}}
+// a lost ball in Brink is a miss and the flag moves
+{const k=prepareShot;prepareShot=function(){try{const t=K89.tg;if(t&&t.brink&&t.wait&&S.mode==='range'){t.wait=0;t.log.push(0);setTimeout(()=>{try{banner('Miss','Lost ball')}catch(e){}},50);setTimeout(k89TgNext,0)}}catch(e){}return k.apply(this,arguments)}}
+try{K82M.splice(7,0,['k98:b','🚩','Brink Challenge','Stop it close. Holing it scores 0']);if(!K39M.some(m=>m[2]==='k98:b'))K39M.push(['Brink Challenge','Stop it close. Holing it scores 0','k98:b']);K39A['k98:b']='pk'}catch(e){}
+{const k=pkAct;pkAct=function(a){if(a==='k98:b')return k98Start();return k.apply(this,arguments)}}
+// HUD title for Target Golf and Brink instead of "Range · Free practice"; confetti on a bullseye or a Brink shot inside a yard
+{const k=updHUD;updHUD=function(){const r=k.apply(this,arguments);try{const t=K89.tg;if(t&&S.mode==='range'&&H&&H.range){$('#hcourse').textContent='Challenge';$('#hnum').textContent=t.brink?'Brink':'Targets';$('#pl').innerHTML=t.brink?`Flag at ${t.yd} yd · ${t.pts} pts`:`${t.pts} pts · ball ${Math.min(t.n+1,t.max)} of ${t.max}`}}catch(e){}return r}}
+{const k=banner;banner=function(a,b){const r=k.apply(this,arguments);try{if(K89.tg&&S.mode==='range'&&(a==='+100'||/BULLSEYE/.test(b||'')))k85Play('confetti',{x:ball.position.x,z:ball.position.z})}catch(e){}try{updHUD()}catch(e){}return r}}
+
+
+// ---------- p99: fair play. Competitive rounds (Daily, Tour League, online rooms, ranked, friend tournaments, challenge links) use the same gear for everyone; exploit fixes ----------
+function k99Comp(){try{return !!(S.daily||S.online||(typeof OL!=='undefined'&&OL.on)||S.k83t||(typeof K97S!=='undefined'&&K97S.ch))}catch(e){return false}}
+k18On=function(){return !k99Comp()};
+// Pro Elite / Tour Forged sets, workbench heads, grips, tiers, wear and special balls: off in competitive rounds
+{const k=setOf;setOf=function(p){return k99Comp()?SETS[0]:k(p)}}
+{const k=k3Mods;k3Mods=function(ci){return k99Comp()?{c:1,w:1,bn:8,wp:0}:k(ci)}}
+// shaft and club-XP bonuses (stored separately): divide them back out in competitive rounds
+{const k=winFor;winFor=function(ci,L,set){let w=k.apply(this,arguments);try{if(k99Comp()&&ci>=0&&ci<13){const sh=pkShaftM[(pkCX().shaft||{})[ci]||'r'];w/=(1+.03*pkLvl(ci))*sh.w}}catch(e){}return w}}
+{const k=shotParams;shotParams=function(pw,dev){const r=k.apply(this,arguments);try{if(k99Comp()&&S.club!==13){const sh=pkShaftM[(pkCX().shaft||{})[S.club]||'r'];if(sh.d!==1){r.carry/=sh.d;r.v/=Math.sqrt(sh.d)}}}catch(e){}return r}}
+// the Stinger went farther than a normal drive with no timing cost; a thin strike added carry. Both fixed
+try{STYPE[4].dist=.94;STYPE[4].roll=1.6}catch(e){}
+{const k=shotParams;shotParams=function(pw,dev){const r=k.apply(this,arguments);try{if(S.inShoot&&S.club>=3&&S.club<=12&&r.e<-.1){r.carry*=.8;r.th=Math.max(r.th,(CLUBS[S.club].launch*.78)*Math.PI/180);r.v=Math.sqrt(G*Math.max(r.carry,.1)/Math.max(.05,Math.sin(2*r.th)))}}catch(e){}return r}}
+// no gimmes, mulligans, practice balls or slow assist meter in competitive rounds
+function k99Lock(){try{K18.dirty=1;k18Apply()}catch(e){}try{if(!k99Comp())return;S.gimme=0;(S.players||[]).forEach(p=>{if(!p.ai)p.mullLeft=0})}catch(e){}}
+{const k=home;home=function(){try{S.k83t=null;if(typeof K97S!=='undefined')K97S.ch=null}catch(e){}return k.apply(this,arguments)}}
+{const k=startRound;startRound=function(){try{S.k83t=null}catch(e){}const r=k.apply(this,arguments);k99Lock();return r}}
+try{const k=k83TourPlay;k83TourPlay=function(){const r=k.apply(this,arguments);k99Lock();return r}}catch(e){}
+{const k=pkMullOK;pkMullOK=function(){return k99Comp()?false:k.apply(this,arguments)}}
+{const k=pkPracOK;pkPracOK=function(){return k99Comp()?false:k.apply(this,arguments)}}
+{const k=pkOneTick;pkOneTick=function(dt){let ob;try{if(k99Comp()&&S.onebtn){ob=S.onebtn;S.onebtn=0}}catch(e){}const r=k.apply(this,arguments);if(ob)S.onebtn=ob;return r}}
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
