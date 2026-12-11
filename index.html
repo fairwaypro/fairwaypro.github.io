@@ -13765,11 +13765,11 @@ if(K93.on){
 
 
 // ---------- p94: harder swing. Smaller sweet spot and bigger misses; Swing difficulty setting ----------
-const K94={W:[1,.6,.45],P:[1,.82,.7],E:[1,1.55,2.1]};
+const K94={W:[1,.82,.6,.45],P:[1,.92,.82,.7],E:[1,1.2,1.55,2.1]};
 try{if(O2.k94d==null)O2.k94d=1}catch(e){}
-function k94L(){try{const v=+O2.k94d;return v>=0&&v<=2?v:1}catch(e){return 1}}
+function k94L(){try{const v=+O2.k94d;return v>=0&&v<=3?v:1}catch(e){return 1}}
 let k94Off=function(){try{return +O2.k84sw===2}catch(e){return false}};
-try{const g=K2OPT.find(x=>x[0]==='Swing & putting');if(g&&!g[1].some(r=>r[0]==='k94d'))g[1].splice(1,0,['k94d','Swing difficulty',[[1,'Hard (default)'],[2,'Very hard'],[0,'Classic (easier)']]])}catch(e){}
+try{const g=K2OPT.find(x=>x[0]==='Swing & putting');if(g&&!g[1].some(r=>r[0]==='k94d'))g[1].splice(1,0,['k94d','Swing difficulty',[[1,'Normal (default)'],[0,'Classic (easiest)'],[2,'Hard'],[3,'Very hard']]])}catch(e){}
 {const k=winFor;winFor=function(ci,L,set){let w=k.apply(this,arguments);try{if(ci>=0&&ci<=13&&!k94Off()){const l=k94L();w*=ci===13?K94.P[l]:K94.W[l]}}catch(e){}return w}}
 {const k=shotParams;shotParams=function(pw,dev){try{if(!k94Off()&&dev){const l=k94L(),ci=S.club,win=winFor(ci,lie(S.lieS,ci),setOf(cur()||{})),a=Math.abs(dev);if(a>win){const m=ci===13?1+(K94.E[l]-1)*.5:K94.E[l];dev=Math.sign(dev)*(win+(a-win)*m)}}}catch(e){}return k.call(this,pw,dev)}}
 // p94b: Perfect swing option removed; space bar fast-forwards the ball much faster
@@ -13778,6 +13778,9 @@ function k94NoPerfect(){try{if(+O2.k84sw===2){try{o2set('k84sw',0)}catch(e){O2.k
 k94NoPerfect();setInterval(k94NoPerfect,1500);
 k94Off=function(){return false};
 addEventListener('keydown',e=>{if(e.code!=='Space')return;if(!$('#modal').hidden||/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||''))return;if(S.phase==='flight'){e.preventDefault();e.stopImmediatePropagation();S.ff=20}},true);
+// p94c: space bar swing. Press space 3 times: start the meter, lock power, lock accuracy
+addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat)return;if(!$('#modal').hidden||/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||''))return;if(S.phase!=='ready'||S.free||(M&&!M.hidden)||(SW&&!pkOBst&&SW.ph!=='ob'))return;e.preventDefault();e.stopImmediatePropagation();try{au()}catch(x){}const st=!pkOBst;pkOne();if(st&&pkOBst)toast('Space bar swing: press space to lock power, then again to lock accuracy',2400)},true);
+{const k=pkKeysModal;pkKeysModal=function(){k.apply(this,arguments);try{const td=[...document.querySelectorAll('#modal td')].find(t=>t.textContent==='Skip flyover or fast-forward ball');if(td)td.textContent='Swing: tap 3 times (start, lock power, lock accuracy). Also skips the flyover and fast-forwards the ball'}catch(e){}}}
 
 
 // ---------- p95: Vs computer bots finish 5 to 12 over par (18 holes; shorter rounds scaled) ----------
