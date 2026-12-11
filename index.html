@@ -13673,7 +13673,16 @@ function k90Terrain(){try{if(!holeG||!H)return;let terr=null,best=0;holeG.childr
   float gd=texture2D(uDet,w*1.6).r;vec3 sd=texture2D(uSand,w*0.85).rgb/0.84;
   float aF=1.0+0.36*(gd-0.5)*fd,aR=1.0+(0.6+0.3*vSW.y)*(gd-0.5)*fd,aG=1.0+0.18*(gd-0.5)*fd;
   float sw=vSW.x+vSW.y+vSW.z+vSW.w+1e-4;vec3 mulc=(vSW.x*vec3(aF)+vSW.y*vec3(aR)+vSW.z*vec3(aG)+vSW.w*mix(vec3(1.0),sd,0.4+0.6*fd))/sw;
-  diffuseColor.rgb*=mulc;}`)
+  diffuseColor.rgb*=mulc;
+  // bunkers (PGA 2K style): warm sand that is not blown out, fine grain, soft rake lines, a darker damp lip and a grassy collar
+  float sf=vSW.w/sw;if(sf>0.02){float fine=texture2D(uNz,w*3.1).r,fine2=texture2D(uNz,w*7.3+vec2(.37,.11)).r,big=texture2D(uNz,w*0.21).r;
+   vec3 sandc=min(diffuseColor.rgb,vec3(0.8))*vec3(1.0,0.955,0.875);sandc*=0.9+0.2*(fine-0.5)*fd+0.12*(fine2-0.5)*fd+0.12*(big-0.5);
+   float rk=sin(dot(w,vec2(0.82,0.57))*7.5+big*6.0);sandc*=1.0-0.08*smoothstep(0.45,1.0,rk)*fd;
+   float lip=smoothstep(0.03,0.32,sf)*(1.0-smoothstep(0.5,0.93,sf));
+   vec3 lipc=mix(vec3(0.36,0.33,0.22),diffuseColor.rgb*0.62,0.35);
+   vec3 col=mix(sandc,lipc,lip*0.75);col=mix(col,col*0.8,(1.0-smoothstep(0.85,1.0,sf))*0.5);
+   diffuseColor.rgb=mix(diffuseColor.rgb,col,smoothstep(0.02,0.25,sf));}
+ }`)
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  {float sw=vSW.x+vSW.y+vSW.z+vSW.w+1e-4;roughnessFactor=mix(roughnessFactor,0.72,vSW.z/sw);roughnessFactor=mix(roughnessFactor,1.0,vSW.w/sw);}`)};
  m.customProgramCacheKey=()=>'k90terr';m.needsUpdate=true;K90.terr=terr}catch(e){console.warn('k90 terrain',e)}}
@@ -13985,6 +13994,17 @@ function k101Pin(H){try{if(!H.pin)return;const p=H.pin;const s0=k101Slope(H,p.x,
  for(let r=1;r<=12;r+=1)for(let a=0;a<6.28;a+=.35){const x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;if(probe(H,x,z).s!==GREEN)continue;const s=k101Slope(H,x,z);if(s<bs-.005&&s<=.04&&k101Edge(H,x,z)>=2.5){bs=s;best={x,z}}}
  if(best){p.x=best.x;p.z=best.z;p.h=probe(H,best.x,best.z).h;H.k101pin=+bs.toFixed(3)}}catch(e){}}
 {const k=genHole;genHole=function(){const H=k.apply(this,arguments);try{if(H&&!H.range&&!(COURSES[H.ci]&&COURSES[H.ci].custom)){k101Green(H);k101Pin(H)}}catch(e){}return H}}
+
+
+// ---------- p102: bigger golfer at address (2K-style over-the-shoulder framing) ----------
+// The default address camera sat 6 m back and 2.3 m up, so the golfer looked small. Now it sits closer and a bit lower,
+// shifted toward the golfer so he fills more of the screen, with the target still in view. Phones in portrait get a tighter shot.
+{const k=camTarget;camTarget=function(){k();try{if(S.phase!=='ready'||S.view||S.free||S.binoc||S.plumb||!H||H.range&&S.mode!=='range'||!golfer||!golfer.visible)return;if(S.club===13)return;
+  if(typeof O2!=='undefined'&&O2.k102===0)return;
+  const b=ball.position,dx=Math.sin(S.aim),dz=Math.cos(S.aim),port=innerHeight>innerWidth*1.15,back=port?5.2:4.7,up=port?1.85:1.9;
+  const g=golfer.position,sx=g.x-b.x,sz=g.z-b.z,side=Math.max(-1.2,Math.min(1.2,sx*(-dz)+sz*dx))*.12;// a touch toward the golfer
+  const px=b.x-dx*back+(-dz)*side,pz=b.z-dz*back+dx*side;tp.set(px,b.y+up,pz);const gs=Math.sign(side||1)*(port?3.2:0);tl.set(b.x+dx*34+(-dz)*gs,b.y+(port?.6:2.6),b.z+dz*34+dx*gs)}catch(e){}}}
+try{if(O2.k102==null)O2.k102=1;const g=K2OPT.find(x=>x[0]==='Camera & HUD')||K2OPT.find(x=>/Camera/.test(x[0]));if(g&&!g[1].some(r=>r[0]==='k102'))g[1].unshift(['k102','Address camera',[[1,'Close (big golfer)'],[0,'Classic (wide)']]])}catch(e){}
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
