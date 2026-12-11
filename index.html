@@ -1395,7 +1395,7 @@ const pkCT=camTarget;camTarget=function(){const b=ball.position;
 let pkOBst=null;
 function pkOneAbort(){pkOBst=null;if(S.phase==='ready')SW=null}
 function pkOne(){if(S.phase!=='ready')return;
- if(!pkOBst){pkOBst={ph:'pow',v:0,dir:1,t:0};SW={pow:0,dev:0,ph:'ob'};toast('Space: lock power · Space: lock accuracy',2200);return}
+ if(!pkOBst){pkOBst={ph:'pow',v:0,dir:1,t:0};SW={pow:0,dev:0,ph:'ob'};toast('Tap the meter: lock power, then lock accuracy',2200);return}
  if(pkOBst.ph==='pow'){pkOBst.pow=Math.max(.05,pkOBst.v);pkOBst.ph='acc';pkOBst.t=0;SW.ph='flick';return}
  if(pkOBst.ph==='acc'){const p=SW.pow,d=SW.dev;pkOBst=null;SW={pow:p,dev:d,ph:'ob'};fire()}}
 function pkOneTick(dt){if(!pkOBst)return;if(S.phase!=='ready'){pkOBst=null;return}
@@ -1407,7 +1407,7 @@ addEventListener('keydown',e=>{if(!$('#modal').hidden||/INPUT|TEXTAREA/.test(e.t
  if(S.phase!=='ready')return;const stp=(S.club===13?.003:.008)*(e.shiftKey?.25:1);
  if(k==='w')chClub(-1);else if(k==='s')chClub(1);else if(k==='a'){S.aim+=stp;updPreview()}else if(k==='d'){S.aim-=stp;updPreview()}
  else if(k==='c'){S.view=pkNextView();updHUD()}else if(k==='g'){S.grid=!S.grid;updPreview();updHUD()}
- else if(k==='escape'||k==='x'){pkOneAbort()}else if(e.code==='Space'){e.preventDefault();pkOne()}});
+ else if(k==='escape'||k==='x'){pkOneAbort()}});
 view.addEventListener('pointerdown',()=>{if(S.phase==='replay')pkReplayEnd()});
 
 // ---------- pause-menu extras ----------
@@ -2480,7 +2480,7 @@ function pkHistMenu(){const h=LS.get('fp_hist',[]),hc=pkHcp(),{s}=pkStreak();
  ${h.length>1?'<canvas id="hcv" width="300" height="120" style="width:100%;max-width:300px;margin:10px 0;border-radius:8px"></canvas>':'<p class="sm">Finish a few 9 or 18-hole stroke rounds to build your handicap. Your best 40% of the last 20 rounds count.</p>'}
  ${h.length?`<table class="pkt"><tr><th>Date</th><th>Course</th><th>Holes</th><th>To par</th></tr>${h.slice(-10).reverse().map(r=>`<tr><td>${r.d}</td><td>${esc(COURSES[r.ci].name)}</td><td>${r.n}</td><td>${fmtPar(r.tp)}</td></tr>`).join('')}</table>`:''}`);
  const cv=$('#hcv');if(cv){const x=cv.getContext('2d'),v=h.slice(-20).map(r=>r.tp*18/r.n),mn=Math.min(...v)-1,mx=Math.max(...v)+1;x.fillStyle='#16301f';x.fillRect(0,0,300,120);x.strokeStyle='#ffd24a';x.lineWidth=2;x.beginPath();v.forEach((y,i)=>{const px=10+i*(280/Math.max(1,v.length-1)),py=110-(y-mn)/(mx-mn||1)*100;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();x.fillStyle='#fff';x.font='10px sans-serif';x.fillText('18-hole equivalent vs par',8,12)}}
-function pkKeysModal(){modal(`<h2>Keyboard shortcuts</h2><table class="pkt"><tr><td>W / S or ↑ / ↓</td><td>Change club</td></tr><tr><td>A / D or ← / →</td><td>Aim (hold Shift for fine)</td></tr><tr><td>C or V</td><td>Change camera view</td></tr><tr><td>G</td><td>Grid on green</td></tr><tr><td>P</td><td>Plumb-bob (green view, hold)</td></tr><tr><td>Space</td><td>Skip flyover, fast-forward ball, or 3-click swing</td></tr><tr><td>+ / −</td><td>Fine power while pulling</td></tr><tr><td>T</td><td>Tools menu</td></tr><tr><td>B</td><td>Binoculars</td></tr><tr><td>Y</td><td>Yardage book</td></tr><tr><td>M</td><td>Mark or replace ball on the green</td></tr><tr><td>X / Esc</td><td>Cancel a 3-click swing</td></tr></table><div class="mact"><button class="p" data-a="close">Got it</button></div>`)}
+function pkKeysModal(){modal(`<h2>Keyboard shortcuts</h2><table class="pkt"><tr><td>W / S or ↑ / ↓</td><td>Change club</td></tr><tr><td>A / D or ← / →</td><td>Aim (hold Shift for fine)</td></tr><tr><td>C or V</td><td>Change camera view</td></tr><tr><td>G</td><td>Grid on green</td></tr><tr><td>P</td><td>Plumb-bob (green view, hold)</td></tr><tr><td>Space</td><td>Skip flyover or fast-forward ball</td></tr><tr><td>+ / −</td><td>Fine power while pulling</td></tr><tr><td>T</td><td>Tools menu</td></tr><tr><td>B</td><td>Binoculars</td></tr><tr><td>Y</td><td>Yardage book</td></tr><tr><td>M</td><td>Mark or replace ball on the green</td></tr><tr><td>X / Esc</td><td>Cancel a 3-click swing</td></tr></table><div class="mact"><button class="p" data-a="close">Got it</button></div>`)}
 addEventListener('keydown',e=>{if(!$('#modal').hidden||/INPUT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;if(S.phase!=='ready')return;const k=e.key.toLowerCase();if(k==='t')pkTools();else if(k==='b')pkBinoc();else if(k==='y')pkBook();else if(k==='m'&&pkOnGreenPutt())pkMarkBall()});
 const pkActF=pkAct;pkAct=function(a){if(a==='cx:hist')return pkHistMenu();if(a==='cx:keys')return pkKeysModal();return pkActF(a)};
 const pkCMF=pkChalMenu;pkChalMenu=function(){pkCMF();const hc=pkHcp(),{s}=pkStreak(),c=M.querySelector('.card .sm');if(c)c.insertAdjacentHTML('beforeend',` · handicap ${hc==null?'–':hc>=0?hc.toFixed(1):'+'+Math.abs(hc).toFixed(1)} · ${s.count||0}-day streak`);const g=M.querySelector('.mbtns');if(g)g.insertAdjacentHTML('beforeend','<button class="mb" data-pk="cx:hist"><div class="h">Round history</div><div class="d">Handicap index, streaks and trend</div></button><button class="mb" data-pk="cx:keys"><div class="h">Keyboard shortcuts</div><div class="d">Every key in the game</div></button>')};
