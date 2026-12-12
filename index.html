@@ -14270,7 +14270,10 @@ function k109Table(ci){try{const c=COURSES[ci];if(!c||c.custom)return null;if(c.
  SU.teeBox=0;let H;try{H=k.apply(this,arguments)}finally{SU.teeBox=t}
  try{const card=COURSES[ci].yards[hi],real=T[t-1]&&T[t-1][hi];if(H&&real){let adv=Math.max(0,Math.round(card-real)),w=adv/YD,q=H.path.find(p=>p.s>=w);
   // if that spot is sand or water, slide the tee to the nearest playable ground within 25 yd and keep the yardage honest
-  if(q){const ok=pp=>{const s=probe(H,pp.x,pp.z).s;return s<=3||s===6};if(!ok(q)){let best=null;for(let d=1;d<=25&&!best;d++)for(const sg of[1,-1]){const ww=(adv+sg*d)/YD,qq=H.path.find(p=>p.s>=ww);if(qq&&ok(qq)){best=qq;adv+=sg*d;break}}if(best)q=best}}
+  if(q){const ok=pp=>{const s=probe(H,pp.x,pp.z).s;return s<=3||s===6};if(!ok(q)){let best=null;
+   // first try beside the line at the same yardage (real forward tees often sit to one side of a hazard), then along the line
+   for(let m=3;m<=30&&!best;m+=1.5)for(const sg of[1,-1]){const c={x:q.x-q.dz*m*sg,z:q.z+q.dx*m*sg,dx:q.dx,dz:q.dz,s:q.s};if(ok(c)){const g=H.green,gd=Math.hypot(g.x-c.x,g.z-c.z),gq=Math.hypot(g.x-q.x,g.z-q.z);if(Math.abs(gd-gq)*YD<3){best=c;break}}}
+   for(let d=1;d<=25&&!best;d++)for(const sg of[1,-1]){const ww=(adv+sg*d)/YD,qq=H.path.find(p=>p.s>=ww);if(qq&&ok(qq)){best=qq;adv+=sg*d;break}}if(best)q=best}}
   if(q&&adv>3){H.teeAdv=adv;H.tee.x=q.x;H.tee.z=q.z;H.tee.dx=q.dx;H.tee.dz=q.dz;try{H.tee.h=epAt(H,w)+.5}catch(e){}}}}catch(e){}
  return H}}
 
@@ -14570,6 +14573,20 @@ function k113Build(H){try{if(K113.off||!H||H.range||!H.bb||H.k113)return;const c
 }catch(e){console.warn('k113',e);H.k113=null}}
 {const k=probe;probe=function(Hh,x,z){const r=k.apply(this,arguments);try{if(Hh&&Hh.k113&&r.s!==WATER&&r.s!==GREEN&&r.s!==TEE){const d=k113At(Hh,x,z);if(d)r.h+=d}}catch(e){}return r}}
 {const k=genHole;genHole=function(ci,hi){const H=k.apply(this,arguments);try{if(H&&!H.range&&!COURSES[ci].custom){k113Build(H);if(H.pin)try{H.pin.h=probe(H,H.pin.x,H.pin.z).h}catch(e){}}}catch(e){}return H}}
+
+// ---------- p114: real fairway widths (Dec 2026) ----------
+// Fairway widths were one theme value plus noise. Measured against the OpenStreetMap fairway outlines of each hole
+// (width straight across the hole every 25 yd, median of real/game), most were too narrow (Cypress Bluff and Hunt Hollow
+// by ~40%, Harbor Point ~25%) and Heron Marsh a little too wide. Each hole's fairway width is scaled to match.
+const K114={"0_0":1.17,"0_1":1.23,"0_2":0.76,"0_4":1.1,"0_6":1.03,"0_7":1.18,"0_8":1.17,"0_9":1.27,"0_10":1.25,"0_12":1.35,"0_13":1,"0_14":1.06,"0_16":0.75,"0_17":1.59,
+"1_0":1.07,"1_1":1.63,"1_2":1.18,"1_3":2.12,"1_5":1.54,"1_7":2.15,"1_8":1.18,"1_9":1.42,"1_10":1.67,"1_12":1.09,"1_13":1.3,"1_14":1.39,"1_15":2.12,"1_17":1.39,
+"2_0":0.79,"2_1":0.76,"2_3":0.64,"2_4":0.81,"2_5":0.79,"2_6":0.94,"2_8":1.23,"2_9":1,"2_10":1.2,"2_11":0.86,"2_13":0.95,"2_14":0.94,"2_15":0.95,"2_17":1,
+"4_0":1.64,"4_1":1.27,"4_3":1.48,"4_4":1.52,"4_5":1.23,"4_6":1.44,"4_7":1,"4_9":1.11,"4_10":1.39,"4_11":0.96,"4_12":1.5,"4_13":1.44,"4_14":1.44,"4_16":1.39,"4_17":1.41,
+"5_0":1.16,"5_1":1.57,"5_2":1.39,"5_4":1,"5_5":1.02,"5_7":1.45,"5_8":1.1,"5_9":1.24,"5_11":1.2,"5_12":1.11,"5_14":1.39,"5_15":1.27,"5_17":1.29,
+"6_0":1.14,"6_2":1.43,"6_3":1.35,"6_4":1.27,"6_5":1.13,"6_6":1.32,"6_8":1.15,"6_9":1.06,"6_10":1,"6_12":0.97,"6_13":1.14,"6_14":1.08,"6_16":1.17,"6_17":1.54,
+"7_0":1,"7_1":1.18,"7_2":0.9,"7_4":1.18,"7_5":1.19,"7_6":1.16,"7_7":1.03,"7_9":1.05,"7_10":1.19,"7_12":1.21,"7_13":1.08,"7_14":1.21,"7_16":1.04,"7_17":0.97};
+(function(){try{for(const k in K114){const[ci,hi]=k.split('_').map(Number),c=COURSES[ci];if(!c||c.custom)continue;const sp=c.holes[hi],th=THEMES[c.theme];if(!sp||sp.k114)continue;
+ const r=Math.max(.8,Math.min(1.55,K114[k]));if(Math.abs(r-1)<.04)continue;sp.fw=Math.round((sp.fw||th.fw)*r);sp.k114=r}}catch(e){console.warn('k114',e)}})();
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
