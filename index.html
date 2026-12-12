@@ -13676,13 +13676,15 @@ function k90Terrain(){try{if(!holeG||!H)return;let terr=null,best=0;holeG.childr
   diffuseColor.rgb*=mulc;
   // bunkers (PGA 2K style): warm sand that is not blown out, fine grain, soft rake lines, a darker damp lip and a grassy collar
   float sf=vSW.w/sw;if(sf>0.02){float fine=texture2D(uNz,w*3.1).r,fine2=texture2D(uNz,w*7.3+vec2(.37,.11)).r,big=texture2D(uNz,w*0.21).r;
-   vec3 sandc=min(diffuseColor.rgb,vec3(0.8))*vec3(1.0,0.955,0.875);sandc*=0.9+0.2*(fine-0.5)*fd+0.12*(fine2-0.5)*fd+0.12*(big-0.5);
+   vec3 sandc=min(diffuseColor.rgb,vec3(0.9))*vec3(1.0,0.95,0.86);sandc*=0.9+0.2*(fine-0.5)*fd+0.12*(fine2-0.5)*fd+0.12*(big-0.5);
    float rk=sin(dot(w,vec2(0.82,0.57))*7.5+big*6.0);sandc*=1.0-0.08*smoothstep(0.45,1.0,rk)*fd;
    float lip=smoothstep(0.03,0.32,sf)*(1.0-smoothstep(0.5,0.93,sf));
    vec3 lipc=mix(vec3(0.36,0.33,0.22),diffuseColor.rgb*0.62,0.35);
    vec3 col=mix(sandc,lipc,lip*0.75);col=mix(col,col*0.8,(1.0-smoothstep(0.85,1.0,sf))*0.5);
    diffuseColor.rgb=mix(diffuseColor.rgb,col,smoothstep(0.02,0.25,sf));}
  }`)
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+ {float sw2=vSW.x+vSW.y+vSW.z+vSW.w+1e-4;totalEmissiveRadiance+=diffuseColor.rgb*0.11*smoothstep(0.3,0.9,vSW.w/sw2);}`)
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  {float sw=vSW.x+vSW.y+vSW.z+vSW.w+1e-4;roughnessFactor=mix(roughnessFactor,0.72,vSW.z/sw);roughnessFactor=mix(roughnessFactor,1.0,vSW.w/sw);}`)};
  m.customProgramCacheKey=()=>'k90terr';m.needsUpdate=true;K90.terr=terr}catch(e){console.warn('k90 terrain',e)}}
@@ -14045,6 +14047,134 @@ const K103={fix:{
 }};
 try{for(const key in K103A){const[ci,h]=key.split('_').map(Number);const H0=COURSES[ci]&&COURSES[ci].holes[h];if(H0&&K103A[key].length)H0.k=K103A[key].slice()}}catch(e){console.warn('k103a',e)}
 try{for(const key in K103.fix){const[ci,h]=key.split('_').map(Number);const H0=COURSES[ci]&&COURSES[ci].holes[h];if(H0){const f=Object.assign({},K103.fix[key]);if(f.kMap){H0.k=(H0.k||[]).map(v=>{for(const a in f.kMap)if(v.startsWith(a))return f.kMap[a]+v.slice(a.length);return v});delete f.kMap}if(f.kAdd){H0.k=(H0.k||[]).concat(f.kAdd);delete f.kAdd}if(f.wAdd){H0.w=(H0.w||[]).concat(f.wAdd);delete f.wAdd}Object.assign(H0,f)}}}catch(e){console.warn('k103',e)}
+
+
+// ---------- p104: realistic trees (Dec 2026) ----------
+// Real courses have big rounded oaks and maples (New England), tall bare-trunk loblolly pines (Magnolia Hills, Heron Marsh)
+// and wide flat-topped Monterey cypress (Cypress Bluff). The old trees were tidy cartoon cones and blobs.
+// New tree crowns are many lumpy leaf clumps with baked light and shade (dark underneath and inside, bright on top).
+const K104={};
+function k104Merge(gs){let n=0;gs.forEach(g=>{n+=g.index?g.index.count:g.attributes.position.count});
+ const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),C=new Float32Array(n*3);let o=0;
+ gs.forEach(g=>{const p=g.attributes.position,nm=g.attributes.normal,uv=g.attributes.uv,cl=g.attributes.color,ix=g.index;const cnt=ix?ix.count:p.count;
+  for(let i=0;i<cnt;i++){const j=ix?ix.getX(i):i;P[o*3]=p.getX(j);P[o*3+1]=p.getY(j);P[o*3+2]=p.getZ(j);N[o*3]=nm.getX(j);N[o*3+1]=nm.getY(j);N[o*3+2]=nm.getZ(j);
+   if(uv){U[o*2]=uv.getX(j);U[o*2+1]=uv.getY(j)}if(cl){C[o*3]=cl.getX(j);C[o*3+1]=cl.getY(j);C[o*3+2]=cl.getZ(j)}else{C[o*3]=C[o*3+1]=C[o*3+2]=1}o++}});
+ const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.BufferAttribute(P,3));r.setAttribute('normal',new THREE.BufferAttribute(N,3));r.setAttribute('uv',new THREE.BufferAttribute(U,2));r.setAttribute('color',new THREE.BufferAttribute(C,3));return r}
+// one leaf clump: lumpy icosahedron with planar uv for the leaf texture
+function k104Clump(r,det,seed,sy){const g=new THREE.IcosahedronGeometry(r,det).toNonIndexed();const p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=vnoise(x*4.3+seed*1.7,z*4.3+y*3.1,seed+7)*.5+vnoise(x*9+seed,y*9-z*5,seed+3)*.22;const k=1+n*.32;p.setXYZ(i,x*k,y*k*(sy||1),z*k)}
+ // smooth sphere-like normals (no visible facets)
+ const nn=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i)/(sy||1),z=p.getZ(i),l=Math.hypot(x,y,z)||1;nn[i*3]=x/l;nn[i*3+1]=y/l;nn[i*3+2]=z/l}g.setAttribute('normal',new THREE.BufferAttribute(nn,3));const uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){uv[i*2]=(p.getX(i)+p.getZ(i)*.7)*1.6;uv[i*2+1]=p.getY(i)*1.6}g.setAttribute('uv',new THREE.BufferAttribute(uv,2));return g}
+// bake shade: darker underneath, darker toward the centre of the crown, a little colour noise between clumps
+function k104Shade(g,cx,cy,cz,R0,bri,warm){const p=g.attributes.position,nm=g.attributes.normal,c=new Float32Array(p.count*3);
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),dx=x-cx,dy=y-cy,dz=z-cz,dl=Math.hypot(dx,dy,dz)||1,d=Math.min(1,Math.hypot(dx,dy*1.2,dz)/R0);
+  // blend clump normal with the direction out from the crown centre, so the whole crown lights like one soft mass
+  let nx=nm.getX(i)*.5+dx/dl*.5,ny=nm.getY(i)*.5+dy/dl*.5,nz=nm.getZ(i)*.5+dz/dl*.5;const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;nm.setXYZ(i,nx,ny,nz);
+  let v=.55+.4*d+.2*Math.max(0,ny)-.14*Math.max(0,-ny);v*=bri;v=Math.max(.22,Math.min(1.18,v));c[i*3]=v*(1+warm*.06);c[i*3+1]=v;c[i*3+2]=v*(1-warm*.08)}
+ g.setAttribute('color',new THREE.BufferAttribute(c,3));return g}
+// deciduous crown (oak / maple): ~unit radius, centred at origin, slightly flat bottom
+function k104Broad(lod,variant){const R=mulberry(77+variant*13),n=lod?(lod>1?5:7):(Q>1?10:8),gs=[];
+ for(let i=0;i<n;i++){const det=lod?0:(i<(Q>1?4:3)?1:0);let x,y,z;if(i===0){x=0;y=0;z=0}else{const a=R()*6.283,e=(R()*.9-.25),rr=.5+R()*.38;x=Math.cos(a)*Math.cos(e)*rr;z=Math.sin(a)*Math.cos(e)*rr;y=Math.sin(e)*rr*.85+.05}
+  const r=i===0?.62:.32+R()*.26,cl=k104Clump(r,det,i*3+variant*31,.86);cl.translate(x,y,z);k104Shade(cl,0,-.05,0,1.05,.92+R()*.16,0);gs.push(cl)}
+ return k104Merge(gs)}
+// loblolly / slash pine crown: tufts in loose whorls, whole crown in the top half of the unit box (y .42..1)
+function k104Pine(lod){const R=mulberry(311),n=lod?(lod>1?4:6):(Q>1?9:7),gs=[];
+ for(let i=0;i<n;i++){const det=lod?0:(i%2===0&&i<8?1:0);const t=i/(n-1||1),y=.6+t*.38,a=i*2.39996+R()*.6,spread=(1-t)*.62+.12,rr=i===n-1?0:spread*(.7+R()*.5),x=Math.cos(a)*rr,z=Math.sin(a)*rr;
+  const r=.13+(1-t)*.09+R()*.05,cl=k104Clump(r,det,i*5+11,.42);cl.scale(1.45,1,1.45);cl.translate(x,y,z);k104Shade(cl,0,.8,0,.55,.95+R()*.14,0);gs.push(cl)}
+ // a few bare branch stubs so tufts read as attached to the trunk
+ if(!lod)for(let i=0;i<5;i++){const a=i*1.3,b=new THREE.CylinderGeometry(.012,.02,.42,4,1).toNonIndexed();b.rotateZ(1.25);b.rotateY(a);b.translate(Math.cos(a)*.17,.62+i*.06,-Math.sin(a)*.17);
+  const c=new Float32Array(b.attributes.position.count*3).fill(.32);b.setAttribute('color',new THREE.BufferAttribute(c,3));b.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(b.attributes.position.count*2),2));gs.push(b)}
+ return k104Merge(gs)}
+// Monterey cypress: wide, flat-topped, wind-swept to one side, layered pads (y .35..1)
+function k104Cyp(lod){const R=mulberry(523),n=lod?(lod>1?4:6):(Q>1?9:7),gs=[];
+ for(let i=0;i<n;i++){const det=lod?0:(i<4?1:0);const a=R()*6.283,rr=R()*.75,x=Math.cos(a)*rr+.22,z=Math.sin(a)*rr*.75,y=.55+R()*.38-rr*.18;const cl=k104Clump(.32+R()*.16,det,i*7+5,.45);cl.scale(1.5,1,1.3);cl.translate(x,y,z);k104Shade(cl,.2,.6,0,.95,.88+R()*.14,0);gs.push(cl)}
+ return k104Merge(gs)}
+// shrubs / gorse
+function k104Bush(lod){const R=mulberry(911),n=lod?3:6,gs=[];for(let i=0;i<n;i++){const a=R()*6.283,rr=i?R()*.45:0,cl=k104Clump(i?.36+R()*.2:.55,lod?0:1,i*9+2,.8);cl.translate(Math.cos(a)*rr,R()*.2,Math.sin(a)*rr);k104Shade(cl,0,0,0,.85,.95,0);gs.push(cl)}return k104Merge(gs)}
+{const k0=k73Geo;k73Geo=function(kind,lod){const key='k104'+kind+(lod||0)+(Q>1?'h':'l');if(K104[key])return K104[key];let g=null;
+ try{if(kind==='blob')g=k104Broad(lod,0);else if(kind==='pine')g=k104Pine(lod);else if(kind==='cyp')g=k104Cyp(lod);else if(kind==='bush')g=k104Bush(lod)}catch(e){console.warn('k104',e);g=null}
+ if(!g)return k0(kind,lod);K104[key]=g;return g}}
+// leaf texture with real leaf clusters and gaps of shade
+function k104Tex(){if(K104.tex)return K104.tex;const mk=(w,needles)=>k73Can(w,w,(x,W,Hh)=>{x.fillStyle=needles?'#b4baa8':'#a2a796';x.fillRect(0,0,W,Hh);
+ for(let i=0;i<(needles?5200:3600);i++){const px=Math.random()*W,py=Math.random()*Hh,v=Math.random();
+  if(needles){x.strokeStyle=v<.45?`rgba(30,40,24,${.35+Math.random()*.3})`:`rgba(235,245,215,${.25+Math.random()*.35})`;x.lineWidth=1;const a=Math.random()*6.28,l=3+Math.random()*6;x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(a)*l,py+Math.sin(a)*l);x.stroke()}
+  else{const r=1.6+Math.random()*3.4;x.fillStyle=v<.38?`rgba(26,34,20,${.4+Math.random()*.3})`:v<.85?`rgba(250,255,235,${.22+Math.random()*.35})`:`rgba(160,170,110,.45)`;x.beginPath();x.ellipse(px,py,r,r*.62,Math.random()*3,0,7);x.fill()}}});
+ K104.tex={leaf:mk(256,false),needle:mk(256,true)};K104.tex.leaf.repeat.set(1.6,1.6);K104.tex.needle.repeat.set(2,2);return K104.tex}
+// which species each real course has
+try{THEMES.augusta.trees=['pine','pine','pine','pine','oak'];THEMES.pebble.trees=['cypress','cypress','pine','cypress'];THEMES.sawgrass.trees=['pine','palm','oak','pine','oak'];
+ THEMES.myopia.trees=['oak','oak','maple','oak','pine'];THEMES.essex.trees=['oak','maple','oak','pine','oak'];THEMES.somerset.trees=['oak','oak','maple','oak'];THEMES.baltusrol.trees=['oak','oak','pine','oak','maple'];
+ TREEDEF.oak.cc=['#3f6a2a','#4b762f','#567f34','#3a6127','#5c7e33'];TREEDEF.maple.cc=['#4d7a2e','#5a8432','#466f2a','#62883a'];TREEDEF.pine.cc=['#48693a','#527541','#3f6034','#5a7a43'];TREEDEF.cypress.cc=['#3b5d35','#44663a','#36552f']}catch(e){}
+// summer maples: green, not autumn orange, unless the season says autumn
+{const k=pkSeasonTree;pkSeasonTree=function(c,kk,t){return k(c,kk,t)}}
+// replacement tree builder: same instance placement idea, new crowns, taller bare pine trunks, vertex-coloured shading
+k73Trees=function(list,G0,cast,lod){const by={};for(const t of list)(by[t.type]=by[t.type]||[]).push(t);const T=k73Tex(),L=k104Tex();
+ const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new V3(),p=new V3(),c=new THREE.Color(),eu=new THREE.Euler();
+ for(const k in by){const arr=by[k],d=TREEDEF[k];if(!d)continue;
+  const tall=k==='pine'?.74:k==='cypress'?.5:.6;
+  if(d.tc){const tg=new THREE.CylinderGeometry(.42,1,1,lod?5:8,1);tg.translate(0,.5,0);const tm=new THREE.InstancedMesh(tg,new THREE.MeshStandardMaterial({color:col(d.tc),roughness:.95,map:T.bark}),arr.length);
+   arr.forEach((t,i)=>{const h=k==='palm'||k==='cactus'?t.h:t.h*tall,w=k==='cactus'?.36:k==='palm'?.2:(k==='pine'?.13:.17)+t.h*.014;q.setFromEuler(eu.set((t.rot%1-.5)*.05,t.rot,0));p.set(t.x,t.y-.3,t.z);s.set(w,h,w);tm.setMatrixAt(i,m4.compose(p,q,s))});
+   tm.castShadow=cast&&!lod;tm.receiveShadow=true;G0.add(tm)}
+  const gk=k==='pine'?'pine':k==='cypress'?'cyp':(k==='oak'||k==='maple')?'blob':k==='bush'?'bush':d.cr;
+  const leafy=gk==='pine'||gk==='cyp'||gk==='blob'||gk==='bush';
+  const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,vertexColors:leafy,map:leafy?((gk==='pine'||gk==='cyp')?L.needle:L.leaf):null,flatShading:!leafy&&k!=='cactus',side:k==='palm'?THREE.DoubleSide:THREE.FrontSide});
+  const cm=new THREE.InstancedMesh(k73Geo(gk==='palm'||gk==='arm'?d.cr:gk,(gk==='palm'||gk==='arm')?0:lod),mat,arr.length);
+  arr.forEach((t,i)=>{const r=t.r,h=t.h,ls=.85+((t.v||.5)*7%1)*.3;q.setFromEuler(eu.set(0,t.rot,0));
+   if(k==='pine'){p.set(t.x,t.y,t.z);s.set(r*1.35,h*1.02,r*1.35)}else if(k==='cypress'){p.set(t.x,t.y,t.z);s.set(r*1.55,h*.95,r*1.4)}
+   else if(k==='oak'||k==='maple'){p.set(t.x,t.y+h*.6,t.z);s.set(r*1.08*ls,r*.9,r*1.08/ls)}else if(k==='bush'){p.set(t.x,t.y+r*.32,t.z);s.set(r,r*.65,r)}
+   else if(k==='palm'){p.set(t.x,t.y+h-.1,t.z);s.set(r,r*.9,r)}else{p.set(t.x,t.y+h*.3,t.z);s.set(1.4,h*.42,1.4)}
+   cm.setMatrixAt(i,m4.compose(p,q,s));c.copy(col(d.cc[Math.floor((t.c||0)*d.cc.length)%d.cc.length])).multiplyScalar(1.02+(t.v||.5)*.3);try{pkSeasonTree(c,k,t)}catch(e){}cm.setColorAt(i,c)});
+  cm.castShadow=cast;cm.receiveShadow=!lod;G0.add(cm)}};
+// slow-device safety: when the frame rate stays low even at the lowest resolution (old Chromebooks, phones),
+// stop trees casting shadows (halves the tree drawing work). Applies to every later hole too.
+function k104Lite(){try{if(!holeG)return;holeG.children.forEach(o=>{if(o.isInstancedMesh&&o.material&&(o.material.vertexColors||(o.material.map&&o.material.map===k73Tex().bark)))o.castShadow=false})}catch(e){}}
+setInterval(()=>{try{if(K104.lite){k104Lite();return}if(K36.r!=null&&K36.r<=K36.min+.01&&K36.ema>34){K104.slow=(K104.slow||0)+1;if(K104.slow>=3){K104.lite=1;k104Lite()}}else K104.slow=0}catch(e){}},1500);
+
+
+// ---------- p105: water, flowering shrubs (Dec 2026) ----------
+// Ponds looked pale and icy from the tee: they mirrored a bright hazy sky at a low angle.
+// Real ponds look dark green-blue with soft sky highlights, because they mostly reflect the dark banks and trees.
+// (material colours in this renderer are linear, so a "dark teal" needs very small numbers)
+function k105Water(){try{const sw=H&&H.th===THEMES.sawgrass,au=H&&H.th===THEMES.augusta;waterMat.color.setRGB(.011,sw?.03:.028,au?.022:.026);waterMat.roughness=.12;waterMat.metalness=0;waterMat.envMapIntensity=.28;waterMat.opacity=.97;waterMat.normalScale.set(.3,.3);waterMat.needsUpdate=true;seaMat.color.setRGB(.006,.026,.046);seaMat.envMapIntensity=.45;seaMat.needsUpdate=true}catch(e){}}
+k105Water();{const k=applyWeather;applyWeather=function(){const r=k.apply(this,arguments);k105Water();return r}}
+// flowering shrubs: swap the round balls for leafy shrubs after every hole build
+function k105Shrubs(){try{if(!holeG||!H)return;const aug=H.th===THEMES.augusta;holeG.children.forEach(o=>{
+ // tee / green flower beds: real azalea shrubs at Magnolia (Magnolia Hills) only; other real courses don't plant flower beds there
+ if(o.isInstancedMesh&&o.k73f&&!o.k105b){o.k105b=1;if(!aug&&H.th!==THEMES.sawgrass){o.visible=false;return}
+  const g=k73Geo('bush',0).clone();g.scale(.42,.5,.42);g.translate(0,.16,0);o.geometry=g;o.material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,vertexColors:true,map:k104Tex().leaf});
+  const c=new THREE.Color(),R=mulberry(H.seed+9),cc=aug?['#e0337a','#f05a9a','#ff8cbc','#d02a6a']:['#e05050','#e6b030','#f0f0ea'];for(let j=0;j<o.count;j++){c.copy(col(cc[j%cc.length]));if(R()<.25)c.copy(col("#4c6e2c"));c.multiplyScalar(1.15);o.setColorAt(j,c)}if(o.instanceColor)o.instanceColor.needsUpdate=true;return}if(!o.isInstancedMesh||o.k105||!o.geometry||o.geometry.type!=='SphereGeometry')return;const pr=o.geometry.parameters;if(!pr||Math.abs(pr.radius-.6)>.01||pr.widthSegments!==6)return;o.k105=1;
+ const g=k73Geo('bush',0).clone();g.scale(.75,.62,.75);g.translate(0,-.2,0);o.geometry=g;o.material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,vertexColors:true,map:k104Tex().leaf});
+ const cc=aug?['#c03a6a','#d65a8c','#b02e5c','#e07aa4','#a8285a']:['#d8d2c0','#c9b13e','#cfd0ba','#bba636','#b9c2a0'],c=new THREE.Color(),R=mulberry(H.seed+5);
+ for(let j=0;j<o.count;j++){c.copy(col(cc[j%cc.length]));if(R()<(aug?.25:.55))c.lerp(col('#4f6a2c'),.6);c.multiplyScalar(.55);o.setColorAt(j,c)}if(o.instanceColor)o.instanceColor.needsUpdate=true;o.castShadow=false})}catch(e){console.warn('k105',e)}}
+{const k=build3D;build3D=function(){const r=k.apply(this,arguments);k105Water();setTimeout(k105Shrubs,0);return r}}
+// Spring shrubs were round pink balls on every course. Now they are leafy shrubs; pink azaleas only at Magnolia (Magnolia Hills),
+// white dogwood and yellow forsythia elsewhere, mostly green with flowers on top.
+setInterval(k105Shrubs,1200);
+// Neighbouring holes seen in the distance were floating above the sea on the coastal course (Cypress Bluff):
+// each hole was lifted to blend tee heights, but holes beside the ocean must all sit on the same sea level.
+{const k=k52Layout;k52Layout=function(ci){const Lo=k.apply(this,arguments);try{if(Lo&&Lo.Hs.some(h=>h.seaY!=null)){Lo.yo=Lo.yo.map((v,j)=>Lo.Hs[j].seaY!=null?0:Math.max(0,Math.min(v,6)))}}catch(e){}return Lo}}
+
+
+// ---------- p106: tour staff bag next to the golfer (Dec 2026) ----------
+// The bag was a plain grey-green tube. Now it is a two-tone staff bag with a top cuff, side pocket, shoulder strap,
+// coloured headcovers on the woods, iron grips, and the two stand legs, like the bags on TV.
+function k106Bag(){const G=new THREE.Group(),M=(c,r,m)=>new THREE.MeshStandardMaterial({color:col(c),roughness:r==null?.6:r,metalness:m||0});
+ const body=M('#141619',.45),trim=M('#c8202b',.4),white=M('#eeeeea',.5),metal=M('#c9ccd1',.3,.8),grip=M('#202224',.8),hc1=M('#c8202b',.55),hc2=M('#f2f2ee',.55),hc3=M('#1b2a52',.55);
+ const add=(g,m,x,y,z,rx,ry,rz)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=true;G.add(o);return o};
+ add(new THREE.CylinderGeometry(.135,.12,.82,16),body,0,.45,0);                       // body
+ add(new THREE.CylinderGeometry(.152,.152,.11,18),white,0,.88,0);                   // top cuff
+ add(new THREE.CylinderGeometry(.153,.153,.03,18),trim,0,.82,0);                    // red band
+ add(new THREE.CylinderGeometry(.124,.124,.06,16),trim,0,.08,0);                    // base band
+ add(new THREE.BoxGeometry(.13,.36,.07),body,0,.42,.135);                            // side pocket
+ add(new THREE.BoxGeometry(.135,.04,.072),trim,0,.6,.137);                           // pocket zip trim
+ add(new THREE.TorusGeometry(.2,.018,6,14,Math.PI),grip,0,.6,-.02,0,Math.PI/2,0);   // shoulder strap
+ // irons: shafts with grips
+ for(let i=0;i<7;i++){const x=-.07+(i%4)*.045,z=-.05+Math.floor(i/4)*.06;add(new THREE.CylinderGeometry(.007,.007,.38,5),metal,x,1.04,z);add(new THREE.CylinderGeometry(.012,.011,.16,6),grip,x,1.2,z)}
+ // woods with headcovers
+ [[.06,.05,hc1],[.0,.07,hc2],[-.06,.06,hc3]].forEach(([x,z,m])=>{const h=add(new THREE.SphereGeometry(.055,10,8),m,x,1.24,z);h.scale.set(1,1.25,1);add(new THREE.CylinderGeometry(.03,.045,.12,8),m,x,1.13,z)});
+ // stand legs
+ for(const sx of[-.09,.09]){const lg=add(new THREE.CylinderGeometry(.008,.008,.72,5),metal,sx,.36,.13);lg.rotation.x=.32}
+ return G}
+{const k=pkBagTick;pkBagTick=function(){try{if(pkBag&&!pkBag.k106){const p=pkBag.parent;const nb=k106Bag();nb.k106=1;nb.rotation.x=-.18;if(p){p.remove(pkBag);p.add(nb)}pkBag=nb}}catch(e){}return k.apply(this,arguments)}}
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
