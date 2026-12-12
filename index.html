@@ -14245,6 +14245,30 @@ function k108Build(H){try{if(!H||H.range||!H.bb)return;const c=2,bb=H.bb,x0=bb.x
 {const kb=k107Build;k107Build=function(H){k108Build(H);return kb.apply(this,arguments)}}
 {const k=genHole;genHole=function(ci,hi){const H=k.apply(this,arguments);try{if(H&&!H.k108&&!H.range)k108Build(H);try{if(H&&H.k107g&&typeof k101Pin==="function")k101Pin(H)}catch(e){}if(H&&H.pin)H.pin.h=probe(H,H.pin.x,H.pin.z).h}catch(e){}return H}}
 
+
+// ---------- p109: real forward-tee yardages (Dec 2026) ----------
+// The Men / Senior / Forward tees used to move up a fixed 6% / 13% / 21% of every hole. Now each course uses its real
+// scorecard yardage for those tees (from the clubs' published scorecards), so every distance to a bunker, creek or cliff
+// is the back-tee distance minus exactly how far that tee box really is in front of the back tee.
+// Magnolia (Magnolia Hills National) doesn't publish member tees, so it keeps the old move-ups.
+const K109={ // [Men, Senior, Forward], holes 1-18
+ pebble:[[346,460,374,307,142,487,98,400,460,429,349,187,391,560,377,376,170,532],[332,428,334,295,130,467,94,373,435,409,340,179,372,548,340,368,163,509],[309,360,282,253,112,387,90,361,333,341,303,165,289,436,313,309,148,458]],
+ sawgrass:[[394,507,160,359,446,360,407,195,546,392,519,332,156,436,421,486,128,426],[360,469,134,324,422,333,382,168,522,351,469,296,141,377,366,470,115,387],[292,381,97,263,360,269,329,121,453,247,395,243,109,334,288,410,92,336]],
+ standrews:[[367,400,366,413,519,368,359,170,349,341,173,309,414,527,415,377,449,354],[355,385,344,402,509,358,347,157,290,310,164,303,391,514,391,346,427,366],[346,368,322,397,462,324,340,143,263,296,154,299,379,492,369,327,417,346]],
+ myopia:[[263,460,242,364,387,246,395,466,132,363,321,444,326,351,492,181,388,369],[225,433,204,318,370,216,342,439,128,281,308,443,283,313,428,150,317,293],[220,370,123,207,300,216,272,354,62,281,223,317,210,245,372,120,312,215]],
+ essex:[[408,335,556,223,458,330,142,422,389,342,178,392,379,172,347,406,327,389],[408,313,556,213,448,327,128,414,389,342,160,382,353,142,319,391,322,389],[408,297,471,184,439,314,118,406,341,331,148,323,308,121,305,321,262,407]],
+ somerset:[[445,175,364,429,326,478,453,205,514,478,388,140,393,371,373,162,355,301],[416,148,323,357,289,456,370,185,465,415,365,107,362,353,296,132,324,274],[410,144,255,351,284,403,366,183,460,416,364,104,358,308,291,129,322,270]],
+ baltusrolLower:[[475,360,435,155,370,415,480,360,195,430,395,180,400,385,380,180,550,520],[470,350,400,135,360,375,465,350,180,380,355,155,360,375,370,160,495,490],[455,290,325,115,315,320,455,345,135,320,345,145,305,330,335,110,425,360]],
+ baltusrolUpper:[[470,410,180,385,395,405,190,505,320,150,545,330,365,380,140,380,525,435],[450,395,160,335,385,375,180,470,290,130,485,320,350,365,130,370,450,420],[445,365,150,280,350,360,145,435,285,120,445,300,335,310,110,295,425,420]]};
+function k109Table(ci){try{const c=COURSES[ci];if(!c||c.custom)return null;if(c.theme==='baltusrol')return /upper/i.test(c.name)?K109.baltusrolUpper:K109.baltusrolLower;return K109[c.theme]||null}catch(e){return null}}
+{const k=genHole;genHole=function(ci,hi){const t=+SU.teeBox||0,T=t?k109Table(ci):null;if(!T)return k.apply(this,arguments);
+ SU.teeBox=0;let H;try{H=k.apply(this,arguments)}finally{SU.teeBox=t}
+ try{const card=COURSES[ci].yards[hi],real=T[t-1]&&T[t-1][hi];if(H&&real){let adv=Math.max(0,Math.round(card-real)),w=adv/YD,q=H.path.find(p=>p.s>=w);
+  // if that spot is sand or water, slide the tee to the nearest playable ground within 25 yd and keep the yardage honest
+  if(q){const ok=pp=>{const s=probe(H,pp.x,pp.z).s;return s<=3||s===6};if(!ok(q)){let best=null;for(let d=1;d<=25&&!best;d++)for(const sg of[1,-1]){const ww=(adv+sg*d)/YD,qq=H.path.find(p=>p.s>=ww);if(qq&&ok(qq)){best=qq;adv+=sg*d;break}}if(best)q=best}}
+  if(q&&adv>3){H.teeAdv=adv;H.tee.x=q.x;H.tee.z=q.z;H.tee.dx=q.dx;H.tee.dz=q.dz;try{H.tee.h=epAt(H,w)+.5}catch(e){}}}}catch(e){}
+ return H}}
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
