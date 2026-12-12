@@ -14269,6 +14269,20 @@ function k109Table(ci){try{const c=COURSES[ci];if(!c||c.custom)return null;if(c.
   if(q&&adv>3){H.teeAdv=adv;H.tee.x=q.x;H.tee.z=q.z;H.tee.dx=q.dx;H.tee.dz=q.dz;try{H.tee.h=epAt(H,w)+.5}catch(e){}}}}catch(e){}
  return H}}
 
+
+// ---------- p110: real fairway start / end / cross-rough (Dec 2026) ----------
+// Measured from OpenStreetMap fairway outlines along each hole's playing line, shifted onto the back-tee yardage.
+// [start, end (0 = runs to the green), gap a, gap b, ...] in yards from the back tee.
+const K110={"0_1":[97,0],"0_4":[195,0],"0_6":[115,0],"0_8":[42,0],"0_10":[230,0],"0_12":[90,0,107,140,203,225],"0_14":[98,0,513,533],"0_16":[95,0],"1_0":[113,0],"1_1":[193,0,417,469],"1_2":[248,0],"1_3":[191,0],"1_5":[138,0,366,425],"1_7":[162,0],"1_8":[237,0],"1_9":[185,0],"1_10":[173,0,344,359],"1_12":[213,0],"1_13":[171,0],"1_14":[180,0],"1_15":[139,0,333,375],"1_17":[145,0],"2_0":[208,0,346,374],"2_1":[223,0],"2_3":[181,0,354,373],"2_4":[224,0],"2_5":[210,0],"2_6":[197,0],"2_8":[180,0,369,415],"2_9":[141,0],"2_10":[244,0],"2_11":[192,0],"2_13":[224,0],"2_14":[229,0,362,391],"2_15":[199,0],"2_17":[162,0],"4_0":[131,0],"4_1":[179,0,308,324],"4_3":[204,0],"4_4":[161,0,303,338],"4_5":[137,0],"4_6":[148,0],"4_7":[119,0],"4_9":[153,0],"4_10":[141,0],"4_11":[120,0],"4_12":[168,0],"4_13":[164,0],"4_14":[178,0],"4_16":[116,0],"4_17":[193,0],"5_0":[173,0],"5_1":[153,0],"5_2":[179,0],"5_4":[182,0,438,462],"5_5":[74,0,214,238],"5_7":[106,0],"5_8":[145,0],"5_9":[143,0,163,200],"5_11":[175,0],"5_12":[143,0],"5_14":[134,0,300,331],"5_15":[190,0,358,376],"5_17":[122,0,160,217,348,402],"6_0":[98,0],"6_2":[152,0],"6_3":[183,0],"6_4":[142,309],"6_5":[208,0,309,326],"6_6":[180,0],"6_8":[134,0,267,322],"6_9":[190,0],"6_10":[163,0,288,316],"6_12":[124,0],"6_13":[172,0],"6_14":[154,374],"6_16":[191,0],"6_17":[144,0],"7_0":[86,0],"7_1":[201,0,273,308],"7_2":[185,0],"7_4":[172,382],"7_5":[185,0],"7_6":[152,0,388,417],"7_7":[107,0],"7_9":[168,0],"7_10":[174,0],"7_12":[185,0,246,262],"7_13":[177,0,199,225],"7_14":[176,379],"7_16":[217,609,410,449],"7_17":[221,518,387,413]};
+{const k=genHole;genHole=function(ci,hi){const H=k.apply(this,arguments);try{const c=COURSES[ci],d=!c.custom&&H&&!H.range&&H.par>3&&K110[ci+'_'+hi];
+ if(d){H.k110={s:d[0]/YD,e:d[1]?d[1]/YD:0,g:[]};for(let i=2;i+1<d.length;i+=2)H.k110.g.push([d[i]/YD,d[i+1]/YD]);H.fw0=H.k110.s;if(H.k110.e)H.fw1=Math.min(H.fw1,H.k110.e)}}catch(e){}return H}}
+{const k=probe;probe=function(H,x,z){const r=k(H,x,z);try{const q=H&&H.k110;if(!q||r.s!==FAIR)return r;const n=r.n;if(!n)return r;const w0=hw(H,n.s)||1,u=Math.min(1,n.d/w0);
+ // rounded ends: the band is widest on the centre line and curves back toward the edges
+ const ins=(a,b)=>{const rr=6*(1-Math.sqrt(Math.max(0,1-u*u)));return n.s>a-rr&&n.s<b+rr};
+ if(q.e&&n.s>q.e-8*(1-Math.sqrt(Math.max(0,1-u*u)))){r.s=ROUGH;return r}
+ for(const[a,b]of q.g)if(n.s>a+6*(1-Math.sqrt(Math.max(0,1-u*u)))&&n.s<b-6*(1-Math.sqrt(Math.max(0,1-u*u)))){r.s=ROUGH;return r}
+ }catch(e){}return r}}
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
