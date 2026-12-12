@@ -14016,7 +14016,7 @@ const K103A={"7_4":["z:282:24:-16,-1;-15,4;-9,8;13,7;18,4;15,-1;7,-6;-6,-5;-11,-
 // ---------- p103: course accuracy fixes from the satellite study (Dec 2026) ----------
 // Each entry replaces parts of a hole's layout. Coordinates follow the course spec format (yards along / right of the line, half-yard polygon offsets).
 const K103={fix:{
- // Magnolia 12 (Bell Tower): rebuilt from the satellite. The old tracing had the creek and green bunkers in the wrong places
+ // Magnolia 12 (Bell Tower): rebuilt from the satellite; the creek crosses in front of the green about 117-125 yd from the back tee. The old tracing had the creek and green bunkers in the wrong places
  // Magnolia 16: the bunker behind the green was missing
  '0_15':{kAdd:['z:185:12:11,-19;12,1;2,18;-11,18;-14,1;-4,-19']},
  // Cypress 1: the two left fairway bunkers sat about 8 yd too far left
@@ -14043,7 +14043,11 @@ const K103={fix:{
  '5_10':{kAdd:['z:177:27:4,-36;25,-28;31,-6;19,19;-7,32;-25,25;-32,4;-12,-14']},
  // Summit Lower 1: bunkers redrawn from the satellite (three on the left were in the fairway, the right-side ones were missing)
  '7_0':{k:['z:234:26:-17,3;-7,-11;14,-2;8,12','z:285:26:-21,-1;-5,-19;17,-5;14,14;-5,16','z:331:45:-14,1;-1,-11;13,1;4,12','z:392:16:-18,-1;-4,-17;14,0;4,16','z:398:33:-15,6;-2,-17;14,-8;3,18','z:445:-4:-27,16;1,-15;21,-24;18,-1;-8,22']},
- '0_11':{w:['z:107:21:-291,-167;-150,-83;-25,-21;74,29;175,76;255,107;241,125;160,96;60,47;-38,-4;-166,-61;-306,-148'],k:['z:129:-8:-9,-16;3,-15;16,5;10,15;-7,10;-16,-4','x:166:-9:10,6','x:167:9:9,6'],gp:'-35,-4;-5,-33;37,-31;55,-5;40,26;5,46;-31,42;-46,19'}
+ // Cypress Bluff 8: the fairway pours over the cliff about 240-250 yards from the tee (it was ~270), chasm moved to match
+ '1_7':{w:['Sx:252:340:8:130']},
+ // Hunt Hollow 5: the creek that runs down the right side toward the green was missing
+ '4_4':{wAdd:['z:358:25:-70,-99;-60,-68;-27,-19;12,25;44,74;75,112;82,105;51,67;19,18;-20,-26;-53,-75;-63,-105']},
+ '0_11':{w:['z:121:0:-16,-150;0,-150;16,150;0,150'],k:['z:129:-8:-9,-16;3,-15;16,5;10,15;-7,10;-16,-4','x:166:-9:10,6','x:167:9:9,6'],gp:'-35,-4;-5,-33;37,-31;55,-5;40,26;5,46;-31,42;-46,19'}
 }};
 try{for(const key in K103A){const[ci,h]=key.split('_').map(Number);const H0=COURSES[ci]&&COURSES[ci].holes[h];if(H0&&K103A[key].length)H0.k=K103A[key].slice()}}catch(e){console.warn('k103a',e)}
 try{for(const key in K103.fix){const[ci,h]=key.split('_').map(Number);const H0=COURSES[ci]&&COURSES[ci].holes[h];if(H0){const f=Object.assign({},K103.fix[key]);if(f.kMap){H0.k=(H0.k||[]).map(v=>{for(const a in f.kMap)if(v.startsWith(a))return f.kMap[a]+v.slice(a.length);return v});delete f.kMap}if(f.kAdd){H0.k=(H0.k||[]).concat(f.kAdd);delete f.kAdd}if(f.wAdd){H0.w=(H0.w||[]).concat(f.wAdd);delete f.wAdd}Object.assign(H0,f)}}}catch(e){console.warn('k103',e)}
@@ -14175,6 +14179,71 @@ function k106Bag(){const G=new THREE.Group(),M=(c,r,m)=>new THREE.MeshStandardMa
  for(const sx of[-.09,.09]){const lg=add(new THREE.CylinderGeometry(.008,.008,.72,5),metal,sx,.36,.13);lg.rotation.x=.32}
  return G}
 {const k=pkBagTick;pkBagTick=function(){try{if(pkBag&&!pkBag.k106){const p=pkBag.parent;const nb=k106Bag();nb.k106=1;nb.rotation.x=-.18;if(p){p.remove(pkBag);p.add(nb)}pkBag=nb}}catch(e){}return k.apply(this,arguments)}}
+
+
+// ---------- p107: gentler banks down to water (Dec 2026) ----------
+// The ground was carved down into ponds, creeks and the ocean over a short distance, so the last few metres before
+// the water were often steeper than 45 degrees (Cypress Bluff 7, Magnolia 12 and many others). Real banks run down
+// gently, so balls trickle in instead of falling off a wall. When a hole is built we now measure the true distance
+// from every spot to the nearest water and keep the ground under a gentle ramp rising from the waterline.
+// Real cliffs stay cliffs (Cypress Bluff 6, 8, 9 and 10 sit on tall bluffs above the ocean).
+const K107={pond:.27,sea:.4,lip:.28,cell:2};
+function k107At(H,x,z){const K=H.k107;if(!K)return 0;const fx=(x-K.x0)/K.c,fz=(z-K.z0)/K.c;if(fx<0||fz<0||fx>=K.nx-1||fz>=K.nz-1)return 0;const i=fx|0,j=fz|0,tx=fx-i,tz=fz-j,n=K.nx,D=K.D,a=D[j*n+i],b=D[j*n+i+1],c=D[(j+1)*n+i],d=D[(j+1)*n+i+1];return a+(b-a)*tx+(c-a)*tz+(a-b-c+d)*tx*tz}
+function k107Build(H){try{if(!H||H.range||!H.bb)return;const sea=H.seaY!=null||(H.seas&&H.seas.length)||H.sb!=null,hasPond=(H.ponds||[]).some(w=>!w.sea);if(!sea&&!hasPond)return;
+ const c=K107.cell,bb=H.bb,x0=bb.x0,z0=bb.z0,nx=Math.ceil((bb.x1-x0)/c)+1,nz=Math.ceil((bb.z1-z0)/c)+1,N=nx*nz;if(N>400000)return;
+ const h0=new Float32Array(N),wl=new Float32Array(N),dist=new Float32Array(N).fill(1e9),keep=new Float32Array(N),isW=new Uint8Array(N),sY=H.seaY!=null?H.seaY:-1.2;
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i,x=x0+i*c,z=z0+j*c,r=probe(H,x,z);h0[k]=r.h;
+  if(r.s===WATER){isW[k]=1;dist[k]=0;let lv=sY;for(const w of H.ponds){if(!w.sea&&ell(w,x,z)<1.05){lv=w.h||0;break}}wl[k]=lv}
+  else{const tn=ell(H.tee,x,z);keep[k]=Math.max(1-sstep(1.08,1.45,r.gn),1-sstep(1.05,1.5,tn))}}
+ // chamfer distance transform, carrying the level of the nearest water
+ const D1=c,D2=c*1.4142;const pass=(js,je,jd,is,ie,id)=>{for(let j=js;j!==je;j+=jd)for(let i=is;i!==ie;i+=id){const k=j*nx+i;
+  for(const[di,dj,dd]of[[-id,0,D1],[0,-jd,D1],[-id,-jd,D2],[id,-jd,D2]]){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=nx||jj>=nz)continue;const kk=jj*nx+ii,v=dist[kk]+dd;if(v<dist[k]){dist[k]=v;wl[k]=wl[kk]}}}};
+ pass(0,nz,1,0,nx,1);pass(nz-1,-1,-1,nx-1,-1,-1);pass(0,nz,1,0,nx,1);pass(nz-1,-1,-1,nx-1,-1,-1);
+ const D=new Float32Array(N);let any=0;
+ for(let k=0;k<N;k++){if(isW[k]||dist[k]>70)continue;const slope=sea&&wl[k]<=sY+.01?K107.sea:K107.pond,lim=wl[k]+K107.lip+Math.max(0,dist[k]-c*.5)*slope;if(h0[k]>lim){D[k]=(lim-h0[k])*(1-keep[k]);any=1}}
+ if(!any)return;
+ // soften the edge of the change so no new crease appears
+ for(let p=0;p<2;p++){const E=D.slice();for(let j=1;j<nz-1;j++)for(let i=1;i<nx-1;i++){const k=j*nx+i;if(isW[k])continue;E[k]=Math.min(D[k],(D[k]*4+D[k-1]+D[k+1]+D[k-nx]+D[k+nx])/8)}D.set(E)}
+ for(let k=0;k<N;k++)D[k]*=(1-keep[k]);
+ H.k107={x0,z0,c,nx,nz,D};
+ for(const t of H.trees||[]){const d=k107At(H,t.x,t.z);if(d)t.y=(t.y||0)+d}
+}catch(e){console.warn('k107',e);H.k107=null}}
+{const k=probe;probe=function(Hh,x,z){const r=k.apply(this,arguments);try{if(Hh&&Hh.k107&&r.s!==WATER){const d=k107At(Hh,x,z);if(d)r.h+=d}
+ // dry ground (bunkers, rough) carved below the ocean surface sat under the sea; keep it just above the waterline
+ if(Hh&&Hh.seaY!=null&&r.s!==WATER&&r.s!==OOB&&r.h<Hh.seaY+.15)r.h=Hh.seaY+.15}catch(e){}return r}}
+// greens right beside the ocean sat 6-7 m above it with a wall all round (Cypress Bluff 7). Real seaside greens are
+// a couple of metres above the rocks, so lower them; the ground around then ramps gently down to the water.
+function k107Green(H){try{if(!H||H.seaY==null||!H.green)return;const g=H.green,R=Math.max(g.ra,g.rl);let near=false;
+ for(let a=0;a<6.28&&!near;a+=.4)for(let d=R+1;d<R+14;d+=2){const p=probe(H,g.x+Math.cos(a)*d,g.z+Math.sin(a)*d);if(p.s===WATER){near=true;break}}
+ if(!near)return;const cap=H.seaY+1.8;if(g.h>cap){const dh=g.h-cap;g.h=cap;if(H.pin&&H.pin.h!=null)H.pin.h-=dh;H.k107g=dh}}catch(e){}}
+{const k=genHole;genHole=function(ci,hi){const H=k.apply(this,arguments);try{const cliff=COURSES[ci]&&COURSES[ci].theme==='pebble'&&[5,7,8,9].includes(hi);if(H&&!cliff){k107Green(H);k107Build(H);try{if(H.pin)H.pin.h=probe(H,H.pin.x,H.pin.z).h}catch(e){}}}catch(e){}return H}}
+
+
+// ---------- p108: smooth out terrain creases (Dec 2026) ----------
+// Where a hole bends (doglegs) the ground height is taken from two different parts of the hole on either side of an
+// invisible line, which left sharp ridges and steps in the ground (Magnolia 13 had a wall running from the green to the
+// trees; 125 holes had at least a short one). When a hole is built we find those folds and relax the ground across them,
+// leaving greens, tees, bunkers and water exactly as they were.
+function k108At(H,x,z){const K=H.k108;if(!K)return 0;const fx=(x-K.x0)/K.c,fz=(z-K.z0)/K.c;if(fx<0||fz<0||fx>=K.nx-1||fz>=K.nz-1)return 0;const i=fx|0,j=fz|0,tx=fx-i,tz=fz-j,n=K.nx,D=K.D,a=D[j*n+i],b=D[j*n+i+1],c=D[(j+1)*n+i],d=D[(j+1)*n+i+1];return a+(b-a)*tx+(c-a)*tz+(a-b-c+d)*tx*tz}
+function k108Build(H){try{if(!H||H.range||!H.bb)return;const c=2,bb=H.bb,x0=bb.x0,z0=bb.z0,nx=Math.ceil((bb.x1-x0)/c)+1,nz=Math.ceil((bb.z1-z0)/c)+1,N=nx*nz;if(N>400000)return;
+ const h=new Float32Array(N),fixed=new Uint8Array(N),cr=new Uint8Array(N);
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i,x=x0+i*c,z=z0+j*c,r=probe(H,x,z);h[k]=r.h;
+  const ed=Math.min(x-bb.x0,bb.x1-x,z-bb.z0,bb.z1-z);if(r.s===WATER||r.s===SAND||r.gn<1.3||ell(H.tee,x,z)<1.35||ed<24)fixed[k]=1}
+ // keep a margin round bunkers and water so their lips and banks stay as they are
+ const F2=fixed.slice();for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(!fixed[k])continue;const x=x0+i*c,z=z0+j*c,r=probe(H,x,z);if(r.s!==SAND&&r.s!==WATER)continue;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const ii=i+di,jj=j+dj;if(ii>=0&&jj>=0&&ii<nx&&jj<nz)F2[jj*nx+ii]=1}}fixed.set(F2);
+ let n=0;for(let j=1;j<nz-1;j++)for(let i=1;i<nx-1;i++){const k=j*nx+i;if(fixed[k])continue;const cv=Math.max(Math.abs(h[k+1]+h[k-1]-2*h[k]),Math.abs(h[k+nx]+h[k-nx]-2*h[k]))/c;if(cv>.3){cr[k]=1;n++}}
+ if(!n)return;
+ // grow the area a little so the fix blends into the ground around it
+ const R=new Uint8Array(N);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){if(!cr[j*nx+i])continue;for(let dj=-3;dj<=3;dj++)for(let di=-3;di<=3;di++){const ii=i+di,jj=j+dj;if(ii>0&&jj>0&&ii<nx-1&&jj<nz-1&&!fixed[jj*nx+ii])R[jj*nx+ii]=1}}
+ const h0=h.slice(),idx=[];for(let k=0;k<N;k++)if(R[k])idx.push(k);
+ for(let p=0;p<40;p++)for(const k of idx)h[k]=(h[k-1]+h[k+1]+h[k-nx]+h[k+nx])*.25;
+ const D=new Float32Array(N);for(const k of idx)D[k]=h[k]-h0[k];
+ H.k108={x0,z0,c,nx,nz,D,n};for(const t of H.trees||[]){const d=k108At(H,t.x,t.z);if(d)t.y=(t.y||0)+d}
+}catch(e){console.warn('k108',e);H.k108=null}}
+{const k=probe;probe=function(Hh,x,z){const r=k.apply(this,arguments);try{if(Hh&&Hh.k108&&r.s!==WATER){const d=k108At(Hh,x,z);if(d)r.h+=d}}catch(e){}return r}}
+// build the crease fix first, then the water banks on top of the smoothed ground
+{const kb=k107Build;k107Build=function(H){k108Build(H);return kb.apply(this,arguments)}}
+{const k=genHole;genHole=function(ci,hi){const H=k.apply(this,arguments);try{if(H&&!H.k108&&!H.range)k108Build(H);try{if(H&&H.k107g&&typeof k101Pin==="function")k101Pin(H)}catch(e){}if(H&&H.pin)H.pin.h=probe(H,H.pin.x,H.pin.z).h}catch(e){}return H}}
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
