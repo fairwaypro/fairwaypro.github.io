@@ -14192,7 +14192,7 @@ function k106Bag(){const G=new THREE.Group(),M=(c,r,m)=>new THREE.MeshStandardMa
 // gently, so balls trickle in instead of falling off a wall. When a hole is built we now measure the true distance
 // from every spot to the nearest water and keep the ground under a gentle ramp rising from the waterline.
 // Real cliffs stay cliffs (Cypress Bluff 6, 8, 9 and 10 sit on tall bluffs above the ocean).
-const K107={pond:.27,sea:.4,lip:.28,cell:2};
+const K107={pond:.27,sea:.28,lip:.28,cell:2};
 function k107At(H,x,z){const K=H.k107;if(!K)return 0;const fx=(x-K.x0)/K.c,fz=(z-K.z0)/K.c;if(fx<0||fz<0||fx>=K.nx-1||fz>=K.nz-1)return 0;const i=fx|0,j=fz|0,tx=fx-i,tz=fz-j,n=K.nx,D=K.D,a=D[j*n+i],b=D[j*n+i+1],c=D[(j+1)*n+i],d=D[(j+1)*n+i+1];return a+(b-a)*tx+(c-a)*tz+(a-b-c+d)*tx*tz}
 function k107Build(H){try{if(!H||H.range||!H.bb)return;const sea=H.seaY!=null||(H.seas&&H.seas.length)||H.sb!=null,hasPond=(H.ponds||[]).some(w=>!w.sea);if(!sea&&!hasPond)return;
  const c=K107.cell,bb=H.bb,x0=bb.x0,z0=bb.z0,nx=Math.ceil((bb.x1-x0)/c)+1,nz=Math.ceil((bb.z1-z0)/c)+1,N=nx*nz;if(N>400000)return;
@@ -14534,6 +14534,41 @@ function k112PBuild(H){try{if(K112.off||!H||H.range||H.par!==3||!H.bb||H.k112p)r
  for(const t of H.trees||[]){const dd=k112PAt(H,t.x,t.z);if(dd){t.y+=dd;if(t.c0!=null){t.c0+=dd;t.c1+=dd}if(t.cy!=null)t.cy+=dd;if(t.top!=null)t.top+=dd}}
 }catch(e){console.warn('k112p',e);H.k112p=null}}
 {const k=probe;probe=function(Hh,x,z){const r=k.apply(this,arguments);try{if(Hh&&Hh.k112p&&r.s!==WATER&&r.s!==GREEN&&r.s!==TEE){const d=k112PAt(Hh,x,z);if(d)r.h+=d}}catch(e){}return r}}
+
+
+// ---------- p113: relax over-steep ground (Dec 2026) ----------
+// A check of all 162 holes found patches of ground steeper than 30 degrees inside the playing area that don't exist on the
+// real courses: banks around raised tees, lumps left by the height maps at the edges of fairways and rough. When a hole is
+// built, any ground inside the playing area steeper than about 20 degrees is eased down to that, moving the high side down and the low side up.
+// Greens, tees, bunkers (with a margin) and water stay as they are, and the real ocean cliffs at Cypress Bluff are kept.
+const K113={cell:2,max:.32,pass:180,band:72};
+function k113At(H,x,z){const K=H.k113;if(!K)return 0;const fx=(x-K.x0)/K.c,fz=(z-K.z0)/K.c;if(fx<0||fz<0||fx>=K.nx-1||fz>=K.nz-1)return 0;const i=fx|0,j=fz|0,tx=fx-i,tz=fz-j,n=K.nx,D=K.D,a=D[j*n+i],b=D[j*n+i+1],c=D[(j+1)*n+i],d=D[(j+1)*n+i+1];return a+(b-a)*tx+(c-a)*tz+(a-b-c+d)*tx*tz}
+function k113Build(H){try{if(K113.off||!H||H.range||!H.bb||H.k113)return;const c=K113.cell,bb=H.bb,x0=bb.x0,z0=bb.z0,nx=Math.ceil((bb.x1-x0)/c)+1,nz=Math.ceil((bb.z1-z0)/c)+1,N=nx*nz;if(N>350000)return;
+ const cliff=H.c&&H.c.theme==='pebble'&&[5,7,8,9].includes(H.hi),sea=H.seaY!=null;
+ const h=new Float32Array(N),fix=new Uint8Array(N),wat=new Uint8Array(N),P=H.path;
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i,x=x0+i*c,z=z0+j*c,r=probe(H,x,z);h[k]=r.h;
+  if(r.s===WATER){fix[k]=1;wat[k]=1;continue}if(r.s===GREEN||r.s===TEE||r.s===SAND||r.s===FRINGE)fix[k]=1;
+  if(r.n&&r.n.d>K113.band)fix[k]=1}
+ // margin round bunkers (their faces are meant to be steep) and, on the cliff holes, round the ocean
+ const grow=(src,steps)=>{let cur=src.slice();for(let s=0;s<steps;s++){const nx2=cur.slice();for(let j=1;j<nz-1;j++)for(let i=1;i<nx-1;i++){const k=j*nx+i;if(cur[k])continue;if(cur[k-1]||cur[k+1]||cur[k-nx]||cur[k+nx])nx2[k]=1}cur=nx2}return cur};
+ {const sand=new Uint8Array(N);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(fix[k]&&!wat[k]){const r=probe(H,x0+i*c,z0+j*c);if(r.s===SAND)sand[k]=1}}const g=grow(sand,2);for(let k=0;k<N;k++)if(g[k])fix[k]=1}
+ if(cliff&&sea){const g=grow(wat,12);for(let k=0;k<N;k++)if(g[k])fix[k]=1}
+ const h0=h.slice();let any=0;
+ // slope limiter: wherever two neighbouring spots differ by more than the limit, move both toward each other
+ // (a broad steep hillside is eased into a gentler one, not just smoothed), never moving fixed spots
+ const lim=K113.max*c;
+ for(let p=0;p<K113.pass;p++){let ch=0;for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i;
+   for(const kk of[i<nx-1?k+1:-1,j<nz-1?k+nx:-1]){if(kk<0)continue;if(fix[k]&&fix[kk])continue;if(wat[k]||wat[kk])continue;const d=h[k]-h[kk],ex=Math.abs(d)-lim;if(ex<=.005)continue;
+    const sg=d>0?1:-1;if(fix[k]){h[kk]+=sg*ex*.5}else if(fix[kk]){h[k]-=sg*ex*.5}else{h[k]-=sg*ex*.25;h[kk]+=sg*ex*.25}ch=1;any=1}}if(!ch)break}
+ if(!any)return;
+ const D=new Float32Array(N);for(let k=0;k<N;k++)D[k]=fix[k]?0:h[k]-h0[k];
+ for(let p=0;p<2;p++){const E=D.slice();for(let j=1;j<nz-1;j++)for(let i=1;i<nx-1;i++){const k=j*nx+i;if(fix[k])continue;E[k]=(D[k]*4+D[k-1]+D[k+1]+D[k-nx]+D[k+nx])/8}D.set(E)}
+ for(let k=0;k<N;k++)if(fix[k])D[k]=0;
+ H.k113={x0,z0,c,nx,nz,D};
+ for(const t of H.trees||[]){const d=k113At(H,t.x,t.z);if(d){t.y+=d;if(t.c0!=null){t.c0+=d;t.c1+=d}if(t.cy!=null)t.cy+=d;if(t.top!=null)t.top+=d}}
+}catch(e){console.warn('k113',e);H.k113=null}}
+{const k=probe;probe=function(Hh,x,z){const r=k.apply(this,arguments);try{if(Hh&&Hh.k113&&r.s!==WATER&&r.s!==GREEN&&r.s!==TEE){const d=k113At(Hh,x,z);if(d)r.h+=d}}catch(e){}return r}}
+{const k=genHole;genHole=function(ci,hi){const H=k.apply(this,arguments);try{if(H&&!H.range&&!COURSES[ci].custom){k113Build(H);if(H.pin)try{H.pin.h=probe(H,H.pin.x,H.pin.z).h}catch(e){}}}catch(e){}return H}}
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
