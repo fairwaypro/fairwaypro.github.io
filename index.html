@@ -14283,6 +14283,152 @@ const K110={"0_1":[97,0],"0_4":[195,0],"0_6":[115,0],"0_8":[42,0],"0_10":[230,0]
  for(const[a,b]of q.g)if(n.s>a+6*(1-Math.sqrt(Math.max(0,1-u*u)))&&n.s<b-6*(1-Math.sqrt(Math.max(0,1-u*u)))){r.s=ROUGH;return r}
  }catch(e){}return r}}
 
+
+// ---------- p111: hole-by-hole look from real photos (Dec 2026) ----------
+// Each hole can carry extra detail matched to photos of the real hole. Positions are yards from the back tee along
+// the hole, and yards left (-) or right (+) of the centre line, same as the bunker specs.
+//  fz: fescue mounds [yd,lat,lengthYd,widthYd,heightM,islandInSand]  (raised hummock, thick fescue, plays as heavy rough)
+//  mo: grass mounds  [yd,lat,radiusYd,heightM]          (shape only)
+//  tc: clear trees   [yd0,yd1,lat0,lat1]                (remove trees inside that box)
+//  ta: add trees     [yd,lat,type,count,spreadYd,size,onFairway]   (single tree or a clump; size scales height)
+//  tl: tree line     [yd0,yd1,lat,type,gapYd,size]
+//  az: azalea / flowering shrub bank [yd,lat,lengthYd,widthYd,palette]  (palette: 'az' pink-red, 'wh' white dogwood, 'yl' forsythia)
+//  ts: tree height multiplier for this hole
+//  nt: 1 = no trees inside 70 yd of the centre line (open links / meadow)
+const K111={};
+function k111At(H,yd,lat){const s=yd/YD,P=H.path;let q=P[P.length-1];for(const p of P)if(p.s>=s){q=p;break}
+ const ex=Math.max(0,s-P[P.length-1].s),m=lat/YD;return{x:q.x+q.dx*ex-q.dz*m,z:q.z+q.dz*ex+q.dx*m,dx:q.dx,dz:q.dz}}
+function k111Prep(H){const d=K111[H.ci+'_'+H.hi];if(!d||H.k111)return;const L={fz:[],mo:[]};
+ // fza: n random fescue hummocks just outside the fairway edges (Hunt Hollow-style rough), seeded per hole
+ const FZ=(d.fz||[]).slice();if(d.fza){const R=mulberry((H.seed|0)+4242),Ly=H.len*YD;for(let i=0;i<d.fza;i++){const y=Math.max(30,Math.min(Ly-45,(H.fw0<1e8?H.fw0*YD*.6:30)+R()*(Ly-40))),sd=R()<.5?-1:1,w=(hw(H,y/YD)||14)*YD;FZ.push([y,sd*(w+7+R()*18),12+R()*16,7+R()*8,1+R()*1.3])}}
+ for(const f of FZ){const c=k111At(H,f[0],f[1]);L.fz.push({x:c.x,z:c.z,dx:c.dx,dz:c.dz,a:f[2]/2/YD,b:f[3]/2/YD,h:f[4]||1.2,isl:!!f[5]})}
+ const MO=(d.mo||[]).slice();if(d.moa){const R=mulberry((H.seed|0)+5353),Ly=H.len*YD;for(let i=0;i<d.moa;i++){const y=30+R()*(Ly-40),sd=R()<.5?-1:1,w=(hw(H,y/YD)||14)*YD;MO.push([y,sd*(w+9+R()*22),8+R()*9,.9+R()*1.6])}}
+ for(const f of MO){const c=k111At(H,f[0],f[1]);L.mo.push({x:c.x,z:c.z,r:f[2]/YD,h:f[3]||1})}
+ H.k111=L}
+// local coords of a world point in a mound's frame
+function k111Ell(m,x,z){const ux=x-m.x,uz=z-m.z,a=ux*m.dx+uz*m.dz,b=-ux*m.dz+uz*m.dx;return (a*a)/(m.a*m.a)+(b*b)/(m.b*m.b)}
+{const k=probe;probe=function(H,x,z){const r=k(H,x,z);try{const L=H&&H.k111;if(!L)return r;if(r.s===WATER||r.s===GREEN||r.s===FRINGE||r.s===TEE)return r;
+ for(const m of L.fz){const e=k111Ell(m,x,z);if(e<1.6&&(r.s!==SAND||m.isl)){const t=Math.max(0,1-e/1.6);r.h+=m.h*t*t*(3-2*t);if(e<1&&(r.s===ROUGH||r.s===FAIR||r.s===HEAVY||(m.isl&&r.s===SAND)))r.s=HEAVY}}
+ for(const m of L.mo){const d=Math.hypot(x-m.x,z-m.z)/m.r;if(d<1&&r.s!==SAND){const t=1-d;r.h+=m.h*t*t*(3-2*t)}}
+ }catch(e){}return r}}
+function k111Trees(H){const d=K111[H.ci+'_'+H.hi];if(!d||!H.trees)return;const P=H.path;
+ const yl=t=>{let b=null,bd=1e9;for(let i=0;i<P.length;i+=2){const p=P[i],dd=(t.x-p.x)**2+(t.z-p.z)**2;if(dd<bd){bd=dd;b=p}}const ux=t.x-b.x,uz=t.z-b.z;return[b.s*YD,(-ux*b.dz+uz*b.dx)*YD]};
+ if(d.nt||d.tc){H.trees=H.trees.filter(t=>{const[y,l]=yl(t);if(d.nt&&Math.abs(l)<70&&y>-20&&y<H.len*YD+40)return false;for(const c of d.tc||[])if(y>=c[0]&&y<=c[1]&&l>=c[2]&&l<=c[3])return false;return true})}
+ const R=mulberry((H.seed|0)+111),S={pine:[11,20,2.6,4],oak:[8,14,3.6,5.6],maple:[9,15,3.4,5],palm:[9,16,2.6,3.4],cypress:[9,15,2.2,3.2],bush:[1,2.2,1.2,2.4]};
+ const add=(x,z,type,sz,force)=>{const p=probe(H,x,z);if(p.s===WATER||p.s===SAND||p.s===GREEN||p.s===FRINGE||p.s===TEE||(p.s===FAIR&&!force))return;if(H.seaY!=null&&p.h<H.seaY+.6)return;const s=S[type]||S.oak;
+  H.trees.push(treeShape({x,z,y:p.h,type,h:(s[0]+R()*(s[1]-s[0]))*(sz||1),r:(s[2]+R()*(s[3]-s[2]))*Math.sqrt(sz||1),rot:R()*6.28,c:R(),v:R()}))};
+ for(const a of d.ta||[]){const n=a[3]||1,sp=a[4]||0;for(let i=0;i<n;i++){const c=k111At(H,a[0]+(R()-.5)*sp*2,a[1]+(R()-.5)*sp*2);add(c.x,c.z,a[2]||'oak',a[5],a[6])}}
+ for(const a of d.tl||[]){const g=a[4]||12;for(let y=a[0];y<=a[1];y+=g*(.75+R()*.5)){const c=k111At(H,y,a[2]+(R()-.5)*g*.6);add(c.x,c.z,a[3]||'oak',a[5])}}}
+{const k=genHole;genHole=function(ci,hi){const H=k.apply(this,arguments);try{if(H&&!H.range&&!COURSES[ci].custom&&K111[ci+'_'+hi]){k111Prep(H);k111Trees(H);
+ for(const t of H.trees){const p=probe(H,t.x,t.z);const dy=p.h-t.y;if(Math.abs(dy)>.01){t.y+=dy;if(t.c0!=null){t.c0+=dy;t.c1+=dy}if(t.cy!=null)t.cy+=dy;if(t.top!=null)t.top+=dy}}
+ if(K111[ci+'_'+hi].ts){for(const t of H.trees){t.h*=K111[ci+'_'+hi].ts;treeShape(t)}}
+ if(H.pin){try{H.pin.h=probe(H,H.pin.x,H.pin.z).h}catch(e){}}}}catch(e){console.warn('k111',e)}return H}}
+// thick fescue tufts on the mounds (on top of the normal rough grass)
+{const k=build3D;build3D=function(){const r=k.apply(this,arguments);try{const L=H&&H.k111;if(L&&L.fz.length&&typeof holeG!=='undefined'){
+ const g=new THREE.ConeGeometry(.035,1,3);g.translate(0,.5,0);const R=mulberry((H.seed|0)+777),pts=[];
+ for(const m of L.fz){const n=Math.min(1200,Math.round(m.a*m.b*13));for(let i=0;i<n;i++){const a=R()*6.283,rr=Math.sqrt(R())*1.15,u=Math.cos(a)*rr*m.a,v=Math.sin(a)*rr*m.b,x=m.x+m.dx*u-m.dz*v,z=m.z+m.dz*u+m.dx*v;const p=probe(H,x,z);if(p.s===FAIR||p.s===SAND||p.s===WATER||p.s===GREEN)continue;pts.push([x,z,p.h])}}
+ const N=Math.min(pts.length,6000),mt=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),im=new THREE.InstancedMesh(g,mt,N),M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(),p3=new THREE.Vector3(),C=['#b9a560','#a39a52','#c8b673','#94984c','#ad9452'].map(col);
+ for(let i=0;i<N;i++){const[x,z,h]=pts[i];q.setFromEuler(e.set((R()-.5)*.6,R()*6,(R()-.5)*.6));p3.set(x,h-.03,z);const kk=.6+R()*.6;s.set(kk*1.2,kk*(.6+R()*.6),kk*1.2);M.compose(p3,q,s);im.setMatrixAt(i,M);im.setColorAt(i,C[Math.floor(R()*C.length)].clone().multiplyScalar(.75+R()*.35))}
+ im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.receiveShadow=true;holeG.add(im)}}catch(e){console.warn('k111 fescue',e)}
+ try{const d=H&&K111[H.ci+'_'+H.hi];if(d&&d.az&&typeof holeG!=='undefined'){const R=mulberry((H.seed|0)+919),pts=[];
+  for(const a of d.az){const n=Math.round(a[2]*a[3]/1.6);for(let i=0;i<n;i++){const c=k111At(H,a[0]+(R()-.5)*a[2],a[1]+(R()-.5)*a[3]);const p=probe(H,c.x,c.z);if(p.s!==ROUGH&&p.s!==HEAVY&&p.s!==OOB)continue;pts.push([c.x,c.z,p.h,a[4]||'az'])}}
+  const N=Math.min(pts.length,2500);if(N){const g=k73Geo('bush',0).clone();const im=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,map:k104Tex().leaf}),N),M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(),p3=new THREE.Vector3();
+  const PAL={az:['#e0337a','#f05a9a','#c81e5a','#ff8cbc','#e8506e'],wh:['#f4f2ea','#e9e6da','#fbf6f0'],yl:['#e6b830','#f0c840','#d8a828']};
+  for(let i=0;i<N;i++){const[x,z,h,pl]=pts[i];q.setFromEuler(e.set(0,R()*6,0));p3.set(x,h-.15,z);const k=.45+R()*.35;s.set(k*1.5,k*(.75+R()*.35),k*1.5);M.compose(p3,q,s);im.setMatrixAt(i,M);const cc=PAL[pl]||PAL.az;const c=col(cc[Math.floor(R()*cc.length)]).clone();if(R()<.18)c.copy(col('#3f5f27'));im.setColorAt(i,c.multiplyScalar(.9))}
+  im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.castShadow=true;im.receiveShadow=true;holeG.add(im)}}}catch(e){console.warn('k111 az',e)}
+ return r}}
+
+// Magnolia (Magnolia Hills): the loblolly pines tower 25-35 m with bare trunks; ours were 15-20 m. Also no flower beds by the tees
+// (the real azaleas are banks beside a few greens, added per hole with az).
+{const k=genHole;genHole=function(ci,hi){const H=k.apply(this,arguments);try{if(H&&!H.range&&(H.th===THEMES.augusta||H.th===THEMES.sawgrass)&&!H.k111p){H.k111p=1;const au=H.th===THEMES.augusta;
+ for(const t of H.trees){if(t.type==='pine'){t.h*=au?1.45:1.35;t.r*=au?1.12:1.0;treeShape(t)}}}}catch(e){}return H}}
+{const k=build3D;build3D=function(){const r=k.apply(this,arguments);try{if(H&&H.c&&!H.c.custom){const hide=()=>{try{holeG.children.forEach(o=>{if(o.isInstancedMesh&&o.k73f)o.visible=false})}catch(e){}};setTimeout(hide,60);setTimeout(hide,1300)}}catch(e){}return r}}
+// Wooden railroad-tie bulkheads along pond edges (Heron Marsh / Heron Marsh style): bk:'g' = only within 45 m of the green, 'a' = every edge next to play.
+// The ground at the edge drops straight down into the water behind a timber wall, like the 17th island green and the 18th lake.
+function k111Bulk(){try{const d=H&&K111[H.ci+'_'+H.hi];if(!d||!d.bk||typeof holeG==='undefined'||!H.ponds||!H.ponds.length||!H.bb)return;
+ const st=1.25,bb=H.bb,g=H.green,segs=[],isW=s=>s===WATER,land=s=>s===FAIR||s===FRINGE||s===GREEN||s===ROUGH||s===TEE||s===HEAVY;
+ const lvl=(x,z)=>{let b=null,bd=1e9;for(const w of H.ponds){const dd=(w.x-x)**2+(w.z-z)**2;if(dd<bd){bd=dd;b=w}}return b?b.h:0};
+ for(let x=bb.x0+2;x<bb.x1-2;x+=st)for(let z=bb.z0+2;z<bb.z1-2;z+=st){
+  if(d.bk==='g'&&Math.hypot(x-g.x,z-g.z)>45)continue;const p=probe(H,x,z);if(!land(p.s))continue;
+  let nx=0,nz=0,c=0;for(const[ox,oz]of[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]){const q=probe(H,x+ox*st,z+oz*st);if(isW(q.s)){nx+=ox;nz+=oz;c++}}
+  if(!c)continue;const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;const wl=lvl(x,z);if(p.h<wl+.05||p.h>wl+1.6)continue;
+  segs.push([x+nx*st*.5,z+nz*st*.5,nx,nz,wl-.35,p.h+.14])}
+ if(!segs.length)return;const N=Math.min(segs.length,4000),geo=new THREE.BoxGeometry(1,1,1);geo.translate(0,.5,0);
+ const im=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95}),N),M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(),p3=new THREE.Vector3(),R=mulberry((H.seed|0)+313);
+ for(let i=0;i<N;i++){const[x,z,nx,nz,y0,y1]=segs[i];q.setFromEuler(e.set(0,Math.atan2(nx,nz),0));p3.set(x,y0,z);s.set(1.75,y1-y0,.22);M.compose(p3,q,s);im.setMatrixAt(i,M);im.setColorAt(i,col((d.bkc==='stone'?['#8e8a80','#7d786d','#9a9488','#6f6b62']:['#5a4632','#4e3d2c','#665139','#54432f'])[Math.floor(R()*4)]).clone().multiplyScalar(.8+R()*.3))}
+ im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.castShadow=true;im.receiveShadow=true;holeG.add(im)}catch(e){console.warn('k111 bulk',e)}}
+{const k=build3D;build3D=function(){const r=k.apply(this,arguments);k111Bulk();return r}}
+// Stone footbridges (Swilcan Bridge, Hogan / Nelson bridges) and simple structures (Road Hole sheds, walls, roads).
+//  br: [yd,lat,lengthYd,widthYd,angleDeg,riseM]   angle is relative to the hole direction (0 = along the hole)
+//  bx: [yd,lat,lengthYd,widthYd,heightM,angleDeg,colour]
+function k111Struct(){try{const d=H&&K111[H.ci+'_'+H.hi];if(!d||(!d.br&&!d.bx)||typeof holeG==='undefined')return;
+ const stone=new THREE.MeshStandardMaterial({color:col('#9a8f7c'),roughness:.95});const R=mulberry((H.seed|0)+515);
+ const box=(x,y,z,lx,ly,lz,ry,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(lx,ly,lz),mat);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;holeG.add(m)};
+ for(const b of d.br||[]){const c=k111At(H,b[0],b[1]),ang=Math.atan2(c.dx,c.dz)+(b[4]||0)*Math.PI/180,L=b[2]/YD,W=b[3]/YD,rise=b[5]||1.4,ux=Math.sin(ang),uz=Math.cos(ang);
+  const h0=probe(H,c.x-ux*L/2,c.z-uz*L/2).h,h1=probe(H,c.x+ux*L/2,c.z+uz*L/2).h,n=14;
+  for(let i=0;i<n;i++){const t=(i+.5)/n,y=h0+(h1-h0)*t+rise*(1-(2*t-1)**2),x=c.x+ux*L*(t-.5),z=c.z+uz*L*(t-.5),sl=Math.atan(rise*4*(1-2*t)/L*-1);
+   const m=new THREE.Mesh(new THREE.BoxGeometry(W,.45,L/n*1.08),stone);m.position.set(x,y-.1,z);m.rotation.set(0,0,0);m.rotation.order='YXZ';m.rotation.y=ang;m.rotation.x=sl;m.castShadow=true;m.receiveShadow=true;holeG.add(m);
+   for(const sd of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.35,.75,L/n*1.08),stone);p.position.set(x+uz*sd*(W/2-.17),y+.35,z-ux*sd*(W/2-.17));p.rotation.order='YXZ';p.rotation.y=ang;p.rotation.x=sl;p.castShadow=true;holeG.add(p)}}
+  // the arch underneath
+  const ag=new THREE.CylinderGeometry(L*.32,L*.32,W,18,1,true,0,Math.PI);ag.rotateZ(Math.PI/2);const am=new THREE.Mesh(ag,stone);am.position.set(c.x,(h0+h1)/2-L*.32+rise*.85,c.z);am.rotation.y=ang+Math.PI/2;am.material.side=THREE.DoubleSide;holeG.add(am)}
+ for(const b of d.bx||[]){const c=k111At(H,b[0],b[1]),ang=Math.atan2(c.dx,c.dz)+(b[5]||0)*Math.PI/180,h=probe(H,c.x,c.z).h;box(c.x,h+b[4]/2-.05,c.z,b[3]/YD,b[4],b[2]/YD,ang,new THREE.MeshStandardMaterial({color:col(b[6]||'#2f4a34'),roughness:.9}))}
+}catch(e){console.warn('k111 struct',e)}}
+{const k=build3D;build3D=function(){const r=k.apply(this,arguments);k111Struct();return r}}
+// Granite boulders / ledge outcrops in the fescue (Harbor Point / Essex): rk:[yd,lat,count,spreadYd,sizeM], rka:n random outcrops out in the rough
+function k111Rocks(){try{const d=H&&K111[H.ci+'_'+H.hi];if(!d||(!d.rk&&!d.rka)||typeof holeG==='undefined')return;const R=mulberry((H.seed|0)+6161),L=(d.rk||[]).slice(),Ly=H.len*YD;
+ for(let i=0;i<(d.rka||0);i++){const y=20+R()*(Ly-20),sd=R()<.5?-1:1;L.push([y,sd*(38+R()*30),3+Math.floor(R()*6),5+R()*6,.8+R()*1.4])}
+ const pts=[];for(const a of L)for(let i=0;i<a[2];i++){const c=k111At(H,a[0]+(R()-.5)*a[3]*2,a[1]+(R()-.5)*a[3]*2),p=probe(H,c.x,c.z);if(p.s!==ROUGH&&p.s!==HEAVY&&p.s!==OOB)continue;pts.push([c.x,c.z,p.h,a[4]*(.4+R()*.8)])}
+ if(!pts.length)return;const g=new THREE.DodecahedronGeometry(1,1);{const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+vnoise(x*2.1,z*2.1+y,3)*.35;p.setXYZ(i,x*k,y*k*.62,z*k)}g.computeVertexNormals()}
+ const im=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.92,flatShading:true}),pts.length),M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(),p3=new THREE.Vector3();
+ pts.forEach(([x,z,h,k],i)=>{q.setFromEuler(e.set((R()-.5)*.4,R()*6,(R()-.5)*.4));p3.set(x,h-k*.25,z);s.set(k*(1+R()*.7),k*(.6+R()*.5),k);M.compose(p3,q,s);im.setMatrixAt(i,M);im.setColorAt(i,col(['#8a8780','#7b776f','#97928a','#6c6964'][Math.floor(R()*4)]).clone())});
+ im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.castShadow=true;im.receiveShadow=true;holeG.add(im)}catch(e){console.warn('k111 rocks',e)}}
+{const k=build3D;build3D=function(){const r=k.apply(this,arguments);k111Rocks();return r}}
+
+// ---------- p111d: per-hole photo-matched details (filled hole by hole) ----------
+Object.assign(K111,{
+// Summit Ridge Lower (Summit Ridge Lower): stone wall round the 4th pond, fescue islands inside the Sahara cross bunker on 17
+'7_3':{bk:'a',bkc:'stone'},
+'7_16':{fz:[[458,-10,10,6,1.1,1],[474,8,12,6,1.2,1],[489,-4,9,5,1,1],[452,14,8,5,.9,1],[495,16,8,5,.9,1],[466,-22,9,5,1,1]]},
+'7_17':{bk:'g',bkc:'stone'},
+// Harbor Point (Harbor Point Club) and Highland Meadow (Highland Meadow): fescue knobs framing the fairways
+'5_0':{fza:5,rka:2},'5_1':{fza:5,rka:2},'5_2':{fza:5,rka:4},'5_3':{fza:2,rka:4},'5_4':{fza:5,rka:4},'5_5':{fza:5,rka:4},'5_6':{fza:2,rka:4},'5_7':{fza:5,rka:4},'5_8':{fza:5,rka:4},'5_9':{fza:5,rka:4},'5_10':{fza:2,rka:2},'5_11':{fza:5,rka:2},'5_12':{fza:5,rka:2},'5_13':{fza:2,rka:2},'5_14':{fza:5,rka:2},'5_15':{fza:5,rka:2},'5_16':{fza:5,rka:2},'5_17':{fza:5,rka:2},
+'6_0':{fza:5},'6_1':{fza:2},'6_2':{fza:5},'6_3':{fza:5},'6_4':{fza:5},'6_5':{fza:5},'6_6':{fza:5},'6_7':{fza:2},'6_8':{fza:5},'6_9':{fza:5},'6_10':{fza:5},'6_11':{fza:2},'6_12':{fza:5},'6_13':{fza:5},'6_14':{fza:5},'6_15':{fza:2},'6_16':{fza:5},'6_17':{fza:5},
+// Hunt Hollow (Hunt Hollow Club): fescue-covered hummocks in the rough beside the fairways, as in the photos
+'4_0':{fza:7},'4_1':{fza:9},'4_2':{fza:3},'4_3':{fza:9},'4_4':{fza:9},'4_5':{fza:7},'4_6':{fza:7},'4_7':{fza:7},'4_8':{fza:3},'4_9':{fza:7},'4_10':{fza:7},'4_11':{fza:7},'4_12':{fza:7},'4_13':{fza:9},'4_14':{fza:9},'4_15':{fza:3},'4_16':{fza:7},'4_17':{fza:9},
+// Auld Links (Auld Links, Auld Links)
+'3_17':{br:[[50,-12,11,3,0,1.4]],bx:[[-40,-60,80,8,.08,30,'#3c3c3a']]},
+'3_16':{bx:[[52,36,64,26,6.5,0,'#2d4636'],[55,36,66,28,.4,0,'#1e2a22'],[500,30,120,5,.08,62,'#3d3d3b'],[504,35,120,.8,1.3,62,'#8d8473']]},
+// Heron Marsh (Heron Marsh Stadium): timber bulkheads at the water by the greens and along the 18th lake
+'2_0':{bk:'g',moa:8},'2_1':{bk:'g',moa:8},'2_2':{bk:'g',moa:4},'2_3':{bk:'g',moa:8},'2_4':{bk:'g',moa:8},'2_5':{bk:'g',moa:8},'2_6':{bk:'g',moa:8},'2_7':{bk:'g',moa:4},'2_8':{bk:'g',moa:8},'2_9':{bk:'g',moa:8},'2_10':{bk:'g',moa:8},'2_11':{bk:'g',moa:8},'2_12':{bk:'g',moa:4},'2_13':{bk:'g',moa:8},'2_14':{bk:'g',moa:8},'2_15':{bk:'g',moa:8},'2_16':{bk:'a',moa:4},'2_17':{bk:'a',moa:8},
+// Cypress Bluff (Cypress Bluff)
+'1_17':{ta:[[288,9,'cypress',1,0,1.25,1],[506,24,'cypress',1,0,1.15]],tl:[[60,480,46,'cypress',20,1]]},
+'1_0':{tl:[[30,270,38,'cypress',13,1],[60,250,-42,'pine',17,1.1],[300,400,40,'pine',16,1]],ta:[[400,-30,'cypress',3,8,1.1]]},
+'1_1':{ta:[[90,30,'cypress',5,14,1.05],[140,-34,'pine',3,10,1.1],[505,40,'cypress',4,10,1],[500,-45,'pine',3,10,1]],tl:[[150,420,-46,'cypress',18,1]]},
+'1_2':{ta:[[200,-40,'cypress',7,14,1.15],[150,-55,'pine',4,12,1.15]],fz:[[90,-26,130,28,.3]],tl:[[60,220,40,'pine',18,1]]},
+'1_3':{tl:[[60,320,-46,'cypress',18,1]]},
+'1_4':{ta:[[182,26,'cypress',3,6,1.1]]},
+'1_5':{fz:[[330,-34,120,26,.3]]},
+'1_10':{tl:[[50,360,-40,'pine',15,1.1],[50,360,42,'cypress',15,1]]},
+'1_11':{ta:[[225,-10,'cypress',4,14,1.05]]},
+'1_12':{tl:[[80,400,-44,'cypress',18,1]]},
+'1_13':{tl:[[60,540,44,'pine',16,1.15],[100,520,-46,'cypress',18,1]]},
+'1_14':{tl:[[40,380,-42,'pine',15,1.1],[40,380,42,'cypress',15,1]]},
+'1_15':{tl:[[60,380,44,'pine',16,1.1],[60,380,-44,'cypress',18,1]]},
+
+// Magnolia (Magnolia Hills National), from photos of each hole
+'0_1':{az:[[548,-42,40,10,'wh'],[600,6,46,8]]},
+'0_3':{az:[[8,-24,26,8],[255,-30,30,8,'wh']]},
+'0_5':{az:[[150,-38,44,12],[12,-22,26,8]]},
+'0_6':{tl:[[60,250,-42,'pine',13,1],[60,250,42,'pine',13,1]]},
+'0_7':{mo:[[535,-32,10,1.8],[551,-38,9,1.5],[520,-28,8,1.4],[505,-33,7,1.1]]},
+'0_11':{az:[[178,0,64,10],[186,-28,30,8,'wh'],[182,30,26,8]],br:[[121,-22,20,3,0,1.0]]},
+'0_12':{az:[[200,-58,130,12],[528,-6,74,10],[480,-42,60,10],[300,-60,60,10,'wh']]},
+'0_14':{az:[[570,22,44,8]]},
+'0_15':{az:[[32,26,34,8],[190,-26,30,8]]},
+'0_16':{tl:[[15,120,-30,'pine',12,1.05],[15,120,30,'pine',12,1.05]]},
+'0_17':{tl:[[20,175,-25,'pine',11,1.1],[20,175,25,'pine',11,1.1]]},
+});
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
