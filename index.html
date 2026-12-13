@@ -14684,6 +14684,196 @@ function k118TempMul(){return 1+(k118Temp()-72)*.0011}
 // ---- 5) footprint in the bunker ----
 try{if(typeof K40V!=='undefined'&&K40V.sand&&!K40V.sand.some(x=>/footprint/i.test(x[0]))){K40V.sand.push(['In a footprint',8,.86,1.25,.9,'Unraked footprint: awkward lie, less control','r'])}}catch(e){}
 
+// ---------- p119: easy to understand (Dec 2026) ----------
+// Same look, clearer path: a big "Tap to play golf" button on the home screen, a 3-step swing coach with a moving hand on the
+// swing circle, and a "?" button that labels every part of the screen in plain words.
+const K119={st:LS.get('fp_k119',{rounds:0,coach:null}),hand:null,coach:null,idle:0,lastPh:null};
+function k119Save(){LS.set('fp_k119',K119.st)}
+function k119CoachOn(){const c=K119.st.coach;return c==null?(K119.st.rounds||0)<3:!!c}
+(function(){const s=document.createElement('style');s.textContent=`
+.k119go{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 12px;padding:16px 18px;border-radius:16px;border:2px solid #f3d27a;background:linear-gradient(180deg,#2f8f3c,#1d6a2a);color:#fff;font:inherit;cursor:pointer;text-align:left;box-shadow:0 6px 18px rgba(0,0,0,.35);animation:k119pulse 2.2s ease-in-out infinite}
+.k119go .i{font-size:34px;line-height:1}.k119go b{display:block;font-size:22px;letter-spacing:.04em}.k119go small{display:block;opacity:.85;font-size:13px;margin-top:2px}
+@keyframes k119pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+#k119coach{position:fixed;z-index:30;pointer-events:none;display:flex;flex-direction:column;gap:6px;font-weight:700}
+#k119coach .s{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:12px;background:rgba(10,30,20,.72);color:#e9f2ea;font-size:14px;white-space:normal;border:1px solid rgba(255,255,255,.12);transition:all .2s}
+#k119coach .s .n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.15);font-size:13px}
+#k119coach .s.on{background:#f3d27a;color:#1b2a1d;transform:scale(1.06);border-color:#fff}#k119coach .s.on .n{background:#1b2a1d;color:#f3d27a}
+#k119coach .s.done{opacity:.55}
+#k119hand{position:fixed;z-index:31;pointer-events:none;font-size:40px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));transition:opacity .3s}
+#k119hand.a{animation:k119hand 2s ease-in-out infinite}
+@keyframes k119hand{0%{transform:translate(0,-34px)}40%{transform:translate(0,30px)}55%{transform:translate(0,30px)}75%{transform:translate(0,-60px);opacity:1}90%{opacity:0}100%{transform:translate(0,-34px);opacity:0}}
+#k119help{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55)}
+#k119help .c{position:fixed;max-width:190px;padding:7px 10px;border-radius:12px;background:#f3d27a;color:#1b2a1d;font-weight:700;font-size:14px;line-height:1.25;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+#k119help .c small{display:block;font-weight:500;font-size:12px}
+#k119help .bx{position:fixed;border:3px solid #f3d27a;border-radius:12px;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+#k119help .x{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);padding:12px 26px;border-radius:999px;border:0;background:#fff;color:#1b2a1d;font:inherit;font-weight:800;font-size:16px;pointer-events:auto}
+#bhelp{font-weight:800}`;document.head.appendChild(s)})();
+// ---- home: big "Tap to play golf" ----
+function k119Play(){try{const ci=LS.get('fp_k119ci',0);S.mode='quick';S.ci=ci;S.holes=[0,1,2,3,4,5,6,7,8];S.wx='sunny';$('#menu').hidden=true;startRound()}catch(e){try{const q=document.querySelector('[data-go=quick]');q&&q.click()}catch(e2){}}}
+function k119Home(){try{const g=document.querySelector('#menu .home .k82h');if(!g||g.parentNode.querySelector('.k119go'))return;
+ const b=document.createElement('button');b.className='k119go';b.innerHTML='<span class="i">⛳</span><span><b>TAP TO PLAY GOLF</b><small>9 holes · easy to learn · you can stop any time</small></span>';
+ b.onclick=e=>{e.preventDefault();e.stopPropagation();k119Play()};g.parentNode.insertBefore(b,g)}catch(e){}}
+new MutationObserver(()=>k119Home()).observe(document.getElementById('menu'),{childList:true,subtree:true});
+// ---- in-round coach ----
+function k119Steps(){const putt=S.club===13;return putt?[['1','Aim ◀ ▶ (follow the line)'],['2','Pull down on the circle ⬇'],['3','Push up to putt ⬆']]:[['1','Pick club ‹ ›  ·  Aim ◀ ▶'],['2','Pull down on the circle ⬇'],['3','Flick up fast to hit! ⬆']]}
+function k119Tick(){requestAnimationFrame(k119Tick);try{
+ const on=k119CoachOn()&&H&&!H.range&&S.phase==='ready'&&!cur().ai&&!$('#hud').hidden&&$('#menu').hidden&&(!$('#modal')||$('#modal').hidden);
+ let c=document.getElementById('k119coach'),hd=document.getElementById('k119hand');
+ if(!on){if(c)c.style.display='none';if(hd)hd.style.display='none';K119.idle=0;return}
+ const m=$('#meter'),r=m&&m.getBoundingClientRect();if(!r||!r.width){if(c)c.style.display='none';return}
+ if(!c){c=document.createElement('div');c.id='k119coach';document.body.appendChild(c)}
+ if(!hd){hd=document.createElement('div');hd.id='k119hand';hd.textContent='👆';document.body.appendChild(hd)}
+ const sw=typeof SW!=='undefined'?SW:null,ph=sw&&sw.ph?sw.ph:'idle',step=ph==='idle'||!sw?(K119.aimed?1:1):(ph==='flick'||(sw.pow||0)>.05?2:1);
+ const st=k119Steps(),key=S.club===13?'p':'s';
+ if(c.dataset.k!==key+step){c.dataset.k=key+step;c.innerHTML=st.map((x,i)=>`<div class="s${i===step?' on':i<step?' done':''}"><span class="n">${x[0]}</span>${x[1]}</div>`).join('')}
+ c.style.display='flex';const cw=Math.min(270,innerWidth-24);c.style.width=cw+'px';
+ const tipsEl=$('#tips');if(tipsEl)tipsEl.style.visibility='hidden';
+ let top=r.top-10-c.offsetHeight,left=Math.min(innerWidth-cw-12,Math.max(12,r.right-cw));if(top<230){top=Math.min(innerHeight-c.offsetHeight-8,r.bottom+8)}
+ c.style.left=left+'px';c.style.top=top+'px';
+ const nw=performance.now();if(!K119.t0||ph!=='idle')K119.t0=nw;const showHand=ph==='idle'&&nw-K119.t0>1200;hd.style.display=showHand?'block':'none';
+ if(showHand){hd.classList.add('a');hd.style.left=(r.left+r.width/2-18)+'px';hd.style.top=(r.top+r.height/2-10)+'px'}else{hd.classList.remove('a')}
+ }catch(e){}}
+requestAnimationFrame(k119Tick);
+{const k=endRound;endRound=function(){try{K119.st.rounds=(K119.st.rounds||0)+1;k119Save()}catch(e){}return k.apply(this,arguments)}}
+// ---- "?" help: label every part of the screen ----
+function k119Help(){try{if(document.getElementById('k119help'))return;const o=document.createElement('div');o.id='k119help';
+ const items=[['#hinfo','Which hole you are on','and how many shots you have taken'],['#windp','The wind','the arrow shows where it blows'],['#mini','Map of the hole','the dot is your ball'],
+  ['#clubp','Your club','tap ‹ › to change it. Bigger number = goes farther'],['#nudge','Aim','tap ◀ ▶ to point left or right'],['#spinw','Spin (extra)','you can ignore this'],['#meter','SWING HERE!','pull down ⬇ then flick up ⬆'],
+  ['#btools','Tools (extra)','yardage book, ball position and more'],['#bview','Look around','see where the ball will go'],['#bmenu','Menu','pause, settings or quit']];
+ let html='';const used=[];const small=innerWidth<600;
+ for(const[sel,t,d]of items){if(small&&/btools|bview|spinw/.test(sel))continue;const e=document.querySelector(sel);if(!e||e.closest('[hidden]'))continue;const r=e.getBoundingClientRect();if(r.width<4||r.height<4)continue;
+  html+=`<div class="bx" style="left:${r.left-4}px;top:${r.top-4}px;width:${r.width+8}px;height:${r.height+8}px"></div>`;
+  let cx=r.left,cy=r.bottom+8;if(cy+56>innerHeight-70)cy=r.top-60;if(cx+190>innerWidth)cx=innerWidth-196;cx=Math.max(6,cx);
+  for(const u of used){if(Math.abs(u[0]-cx)<180&&Math.abs(u[1]-cy)<50)cy=u[1]+(cy>=u[1]?52:-52)}used.push([cx,cy]);
+  html+=`<div class="c" style="left:${cx}px;top:${cy}px">${t}<small>${d}</small></div>`}
+ html+='<button class="x">Got it! 👍</button>';o.innerHTML=html;o.onclick=()=>o.remove();document.body.appendChild(o)}catch(e){}}
+function k119HelpBtn(){try{const rb=$('#rbtns');if(!rb||$('#bhelp'))return;const b=document.createElement('button');b.className='pill';b.id='bhelp';b.textContent='?';b.title='What is everything?';b.setAttribute('aria-label','Help: what is everything on screen');
+ b.onclick=e=>{e.stopPropagation();k119Help()};rb.insertBefore(b,rb.firstChild)}catch(e){}}
+k119HelpBtn();
+// first shot of a new player's first round: show the labels once
+{const k=prepareShot;prepareShot=function(){const r=k.apply(this,arguments);try{k119HelpBtn();if(!K119.st.seenHelp&&!H.range&&!cur().ai){K119.st.seenHelp=1;k119Save();later(()=>{if(S.phase==='ready')k119Help()},1200)}}catch(e){}return r}}
+// pause menu: helper tips on/off
+try{if(typeof pkPauseExtra==='function'){const k=pkPauseExtra;pkPauseExtra=function(){return (k.apply(this,arguments)||'')+`<button data-a="k119c">Helper tips: ${k119CoachOn()?'On':'Off'}</button>`}}
+ if(typeof pkAct==='function'){const k=pkAct;pkAct=function(a){if(a==='k119c'){K119.st.coach=k119CoachOn()?0:1;k119Save();toast('Helper tips '+(K119.st.coach?'on':'off'),1400);try{$('#modal').hidden=true}catch(e){}return}return k.apply(this,arguments)}}}catch(e){}
+
+// ---------- p120: Phase 3 (Dec 2026): voices + captions, gamepad, accessibility, wildlife, pin sheet, 1936 mode ----------
+const K120={st:LS.get('fp_k120',{com:1,cad:1,big:0,cb:0,hist:0}),last:0,buf:{},ctx:null,loading:0,after:null,firstShot:false,geese:[],gator:null};
+function k120Save(){LS.set('fp_k120',K120.st)}
+const K120C=["What a strike. That's right down the middle.","Oh, that's a lovely shot.","Found the fairway. Perfect.","That one's drifting right, into the rough.","Pulled left. Not where we wanted it.",
+ "Oh dear. That's in the water.","That's in the sand. Tricky one from there.","Into the trees. Some work to do now.","Look at that! It's tight to the flag!","On the green. A good chance here.",
+ "In the hole! Brilliant!","A birdie! Lovely stuff.","An eagle! What a moment!","Par. Solid golf.","Bogey. You'll want that one back.","It's lipped out! So close.","Just short. Unlucky.",
+ "A hole in one! Unbelievable!","Oh, that's hit the flagstick!","Out of bounds. That's a penalty.","Welcome to the first tee. Enjoy your round.","And that's the round complete. Well played."];
+const K120D=["Nice and easy now. Smooth swing.","Wind's helping us here. Take one less club.","Wind's in our face. Take one more club.","Ball's sitting down in the rough. It'll come out hot.",
+ "Tough lie in the bunker. Just splash it out.","Careful of the water on this one.","Uphill putt. Give it a firm stroke.","Downhill putt. Just breathe on it.","This one breaks left to right.",
+ "This one breaks right to left.","Aim at the middle of the green. No heroes.","Good shot, partner!","Shake it off. The next one's a good one.","Hit driver here. Let it fly.",
+ "Just knock it on the green from here.","Pin's tucked. Play to the fat part of the green.","That's a great birdie chance.","Let's go have some fun out there."];
+(function(){const s=document.createElement('style');s.textContent=`
+#k120cap{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:40;max-width:min(520px,88vw);padding:8px 14px;border-radius:14px;background:rgba(8,20,14,.82);color:#fff;font-weight:600;font-size:15px;line-height:1.3;pointer-events:none;opacity:0;transition:opacity .3s;display:flex;gap:8px;align-items:flex-start;border:1px solid rgba(255,255,255,.14)}
+#k120cap.on{opacity:1}#k120cap .w{font-size:12px;letter-spacing:.06em;color:#f3d27a;text-transform:uppercase;white-space:nowrap;padding-top:2px}
+body.k120big #top,body.k120big #clubp,body.k120big #meterwrap,body.k120big #k119coach{zoom:1.15}body.k120big #toast,body.k120big #tips,body.k120big #k120cap{font-size:118%}body.k120big #modal{font-size:112%}
+body.k120hist #view canvas{filter:grayscale(1) sepia(.35) contrast(1.08) brightness(1.02)}
+body.k120hist #view::after{content:'';position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 160px rgba(30,20,5,.55)}
+@media (max-width:600px){#k120cap{bottom:170px;font-size:14px}}`;document.head.appendChild(s)})();
+function k120Apply(){try{document.body.classList.toggle('k120big',!!K120.st.big);document.body.classList.toggle('k120hist',!!K120.st.hist&&!k120Comp());k120CB()}catch(e){}}
+function k120Comp(){try{return typeof k99Comp==='function'&&k99Comp()}catch(e){return false}}
+// ---- audio: two recordings, cut into lines at the pauses ----
+function k120Ctx(){if(!K120.ctx){try{K120.ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(K120.ctx&&K120.ctx.state==='suspended')K120.ctx.resume().catch(()=>{});return K120.ctx}
+async function k120Load(name,n){if(K120.buf[name]!==undefined)return;K120.buf[name]=null;try{const ctx=k120Ctx();if(!ctx)return;let ab=null;
+ for(const u of(location.protocol==='file:'?[]:['vo/'+name+'.mp3','https://fairwaypro.github.io/vo/'+name+'.mp3'])){try{const r=await fetch(u);if(r.ok){ab=await r.arrayBuffer();break}}catch(e){}}
+ if(!ab)return;const buf=await ctx.decodeAudioData(ab);K120.buf[name]=k120Split(buf,n)}catch(e){K120.buf[name]=null}}
+function k120Split(buf,n){const d=buf.getChannelData(0),sr=buf.sampleRate,w=Math.round(sr*.02),N=Math.floor(d.length/w),rms=new Float32Array(N);let mx=0;
+ for(let i=0;i<N;i++){let s=0;for(let j=i*w;j<(i+1)*w;j++)s+=d[j]*d[j];rms[i]=Math.sqrt(s/w);if(rms[i]>mx)mx=rms[i]}const th=mx*.04,runs=[];let st=-1;
+ for(let i=0;i<N;i++){const q=rms[i]<th;if(q&&st<0)st=i;if((!q||i===N-1)&&st>=0){if(i-st>=10)runs.push([st,i]);st=-1}}
+ let lead=0,tail=N;if(runs.length&&runs[0][0]===0)lead=runs.shift()[1];if(runs.length&&runs[runs.length-1][1]>=N-2)tail=runs.pop()[0];
+ const cuts=runs.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0])).slice(0,n-1).sort((a,b)=>a[0]-b[0]);const segs=[];let a=lead;
+ for(const c of cuts){segs.push([Math.max(0,a-3)*w/sr,(c[0]+4)*w/sr]);a=c[1]}segs.push([Math.max(0,a-3)*w/sr,Math.min(N,tail+4)*w/sr]);return{buf,segs}}
+function k120Play(name,i){try{if(S.mute)return false;const B=K120.buf[name];if(!B||!B.segs[i])return false;const ctx=k120Ctx();const src=ctx.createBufferSource(),g=ctx.createGain();g.gain.value=name==='caddie'?.9:1;
+ src.buffer=B.buf;src.connect(g);g.connect(ctx.destination);const[s0,s1]=B.segs[i];src.start(0,s0,Math.max(.2,s1-s0));return s1-s0}catch(e){return false}}
+function k120Cap(who,txt,dur){let c=document.getElementById('k120cap');if(!c){c=document.createElement('div');c.id='k120cap';document.body.appendChild(c)}
+ c.innerHTML=`<span class="w">${who==='caddie'?'🧢 Caddie':'🎙 Commentary'}</span><span>${txt}</span>`;c.classList.add('on');clearTimeout(K120.capT);K120.capT=setTimeout(()=>c.classList.remove('on'),Math.max(2200,(dur||0)*1000+900))}
+function k120Say(who,i,prob){try{if(prob!=null&&Math.random()>prob)return;if(who==='com'&&!K120.st.com)return;if(who==='caddie'&&!K120.st.cad)return;if(cur()&&cur().ai)return;
+ const now=performance.now();if(now-K120.last<4200)return;K120.last=now;const name=who==='caddie'?'caddie':'commentator',L=who==='caddie'?K120D:K120C;
+ k120Load('commentator',K120C.length);k120Load('caddie',K120D.length);const d=k120Play(name,i);k120Cap(name,L[i],d||0)}catch(e){}}
+// warm the audio on the first tap so phones allow sound
+addEventListener('pointerdown',()=>{try{if(K120.st.com||K120.st.cad){k120Ctx();k120Load('commentator',K120C.length);k120Load('caddie',K120D.length)}}catch(e){}},{once:true});
+// ---- when to talk ----
+{const k=rest;rest=function(){const r=k.apply(this,arguments);try{const sh=S.shot,b=ball.position;if(!sh||H.range||S.phase==='holing')return r;const s=probe(H,b.x,b.z).s,dp=Math.hypot(H.pin.x-b.x,H.pin.z-b.z);
+ if(sh.putt){if(dp<.5&&dp>.06)k120Say('com',16,.6);return r}
+ const off=(b.x-sh.start.x)*(-sh.aimDir.z)+(b.z-sh.start.z)*sh.aimDir.x;
+ if(sh.poleHit)k120Say('com',18);else if(s===GREEN&&dp<3.5){k120Say('com',8);K120.after='good'}else if(s===GREEN)k120Say('com',9,.5);
+ else if(sh.treeHit){k120Say('com',7,.8);K120.after='bad'}else if(s===SAND){k120Say('com',6,.8);K120.after='bad'}
+ else if(s===ROUGH||s===HEAVY){k120Say('com',off>0?3:4,.7);K120.after='bad'}else if(s===FAIR){k120Say('com',sh.q==='Perfect'?0:(Math.random()<.5?1:2),.55);if(sh.q==='Perfect')K120.after='good'}}catch(e){}return r}}
+{const k=penalty;penalty=function(kind){const r=k.apply(this,arguments);try{if(!H.range){k120Say('com',kind==='water'?5:19);K120.after='bad'}}catch(e){}return r}}
+{const k=holed;holed=function(){let pre=null;try{const p=cur();pre={st:p.strokes,putt:S.shot&&S.shot.putt,len:S.shot?Math.hypot(S.shot.start.x-H.pin.x,S.shot.start.z-H.pin.z):0}}catch(e){}const r=k.apply(this,arguments);
+ try{if(pre&&!H.range){const d=pre.st-H.par;if(pre.st===1)k120Say('com',17);else if(d<=-2)k120Say('com',12);else if(d===-1)k120Say('com',11);else if(!pre.putt||pre.len>6)k120Say('com',10);else if(d===0)k120Say('com',13,.6);else if(d===1)k120Say('com',14,.6)}}catch(e){}return r}}
+{const k=startHole;startHole=function(){const r=k.apply(this,arguments);try{if(S.k===0&&S.mode!=='range'){K120.firstShot=true;later(()=>{try{if(S.phase==='flyover'||S.phase==='ready')k120Say('com',20)}catch(e){}},900)}}catch(e){}return r}}
+{const k=endRound;endRound=function(){const r=k.apply(this,arguments);try{K120.last=0;k120Say('com',21)}catch(e){}return r}}
+{const k=prepareShot;prepareShot=function(){const r=k.apply(this,arguments);try{if(!H||H.range||cur().ai)return r;
+ later(()=>{try{if(S.phase!=='ready')return;const b=ball.position,s=S.lieS,p=cur(),dp=Math.hypot(H.pin.x-b.x,H.pin.z-b.z)*YD;
+  if(K120.firstShot){K120.firstShot=false;K120.last=0;return k120Say('caddie',17)}
+  if(K120.after==='bad'){K120.after=null;return k120Say('caddie',12,.5)}if(K120.after==='good'){K120.after=null;return k120Say('caddie',11,.5)}
+  if(S.club===13){const up=((H.pin.h!=null?H.pin.h:probe(H,H.pin.x,H.pin.z).h)-b.y);if(p.strokes===H.par-2&&dp<12)return k120Say('caddie',16,.6);
+   if(up>.25)return k120Say('caddie',6,.45);if(up<-.25)return k120Say('caddie',7,.45);try{const g=grad((b.x+H.pin.x)/2,(b.z+H.pin.z)/2),ux=(H.pin.x-b.x),uz=(H.pin.z-b.z),L=Math.hypot(ux,uz)||1,side=(g.x*(-uz)+g.z*ux)/L;if(Math.abs(side)>.012)return k120Say('caddie',side>0?8:9,.4)}catch(e){}return}
+  if(s===ROUGH||s===HEAVY)return k120Say('caddie',3,.4);if(s===SAND)return k120Say('caddie',4,.5);
+  const ux=H.pin.x-b.x,uz=H.pin.z-b.z,L=Math.hypot(ux,uz)||1,along=(S.wind.x*ux+S.wind.z*uz)/L;
+  if(p.strokes===0&&H.par>=4&&S.club===0)return k120Say('caddie',13,.3);if(Math.abs(along)>3.2)return k120Say('caddie',along>0?1:2,.4);
+  if(dp<60)return k120Say('caddie',14,.25);if(dp<170)return k120Say('caddie',Math.random()<.5?10:15,.25);if(p.strokes===0)k120Say('caddie',0,.2)}catch(e){}},2200)}catch(e){}return r}}
+// ---- gamepad ----
+const K120G={on:false,aT:0,pw:0,ry:0,prev:{}};
+function k120Pad(){requestAnimationFrame(k120Pad);try{const gs=navigator.getGamepads?navigator.getGamepads():[];const g=[...gs].find(x=>x&&x.connected);if(!g)return;
+ if(!K120G.on){K120G.on=true;toast('Controller connected: left stick aims, right stick (or hold A) swings, LB/RB change club',4200)}
+ const bt=i=>g.buttons[i]&&g.buttons[i].pressed,edge=i=>{const p=bt(i),w=K120G.prev[i];K120G.prev[i]=p;return p&&!w};
+ const ax=g.axes[0]||0,rx=g.axes[2]||0,ry=g.axes[3]||0;
+ if(edge(9)){const m=$('#bmenu');m&&m.click()}
+ if(edge(1)){if(S.phase==='flyover')endFly();else if(S.phase==='flight')S.ff=4;else{const md=$('#modal');if(md&&!md.hidden)md.hidden=true}}
+ if(S.phase!=='ready'){K120G.pw=0;return}
+ const stp=(S.club===13?.0015:.004);let aimX=Math.abs(ax)>.2?ax:0;if(bt(14))aimX=-1;if(bt(15))aimX=1;if(aimX){S.aim-=aimX*stp*(Math.abs(aimX));updPreview()}
+ if(edge(4))chClub(-1);if(edge(5))chClub(1);if(edge(3)){try{S.view=pkNextView();updHUD()}catch(e){}}
+ // right stick: pull down, flick up
+ if(!SW&&ry>.25){SW={id:'gp',y0:0,x0:0,by:0,bx:0,pow:0,ph:'pull',dev:0,gp:1};lastSwing=null}
+ if(SW&&SW.gp){if(SW.ph==='pull'){if(ry>SW.pow)SW.pow=clamp(ry,0,1);updPreview();if(ry<-.35&&SW.pow>.06){SW.dev=clamp(rx,-1,1)*.35;fire()}else if(Math.abs(ry)<.08&&Math.abs(rx)<.08){SW.ph='hold'}}
+  else if(SW.ph==='hold'){if(ry>.25)SW.ph='pull';else if(ry<-.35){SW.dev=clamp(rx,-1,1)*.35;fire()}}}
+ // A: hold to build power, release to hit (left stick sideways at release = miss)
+ if(bt(0)){K120G.pw=Math.min(1,K120G.pw+1/90);if(!SW||SW.gpA){SW={id:'gpa',pow:K120G.pw,ph:'pull',dev:0,gpA:1,by:0,y0:0,bx:0,x0:0};updPreview()}}
+ else if(K120G.pw>0){if(SW&&SW.gpA&&K120G.pw>.04){SW.pow=K120G.pw;SW.dev=(Math.abs(ax)>.2?ax:0)*.3;fire()}K120G.pw=0}}catch(e){}}
+requestAnimationFrame(k120Pad);
+// ---- colour-blind friendly tracer and aim colours ----
+function k120CB(){try{if(!K120.st.cb)return;trace.material.color.set('#ff9f1c');if(typeof arcMesh!=='undefined'&&arcMesh.material&&arcMesh.material.color)arcMesh.material.color.set('#3fa7ff');if(typeof ribMesh!=='undefined'&&ribMesh.material&&ribMesh.material.color)ribMesh.material.color.set('#3fa7ff')}catch(e){}}
+try{const k=pkTraceCol;pkTraceCol=function(){const r=k.apply(this,arguments);k120CB();return r}}catch(e){}
+// ---- 1936 historic mode: hickory clubs (shorter, smaller sweet spot), old film look ----
+{const k=shotParams;shotParams=function(pw,dev){const sp=k.apply(this,arguments);try{if(K120.st.hist&&!k120Comp()&&S.club!==13){sp.carry*=.9;sp.v=Math.sqrt(G*Math.max(sp.carry,.1)/Math.sin(2*sp.th))}}catch(e){}return sp}}
+{const k=winFor;winFor=function(ci,L,set){const w=k.apply(this,arguments);try{if(K120.st.hist&&!k120Comp()&&ci!==13)return w*.85}catch(e){}return w}}
+{const k=carryYd;carryYd=function(ci,pw){const r=k.apply(this,arguments);try{if(K120.st.hist&&!k120Comp()&&ci!==13)return r*.9}catch(e){}return r}}
+// ---- pin sheet in the hole intro ----
+function k120Pin(){try{if(!H||H.range)return'';const g=H.green,p=H.pin,dx=g.x-H.path[Math.max(0,H.path.length-12)].x,dz=g.z-H.path[Math.max(0,H.path.length-12)].z,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L;
+ const depth=(p.x-g.x)*ux+(p.z-g.z)*uz,lat=(p.x-g.x)*(-uz)+(p.z-g.z)*ux,r=g.r||g.rx||14;const d=depth>r*.25?'back':depth<-r*.25?'front':'middle',l=lat>r*.22?'right':lat<-r*.22?'left':'';
+ const fe=Math.max(3,Math.round((depth+r)*YD));return `Pin: ${d}${l?' '+l:''} · ${fe} yd on`}catch(e){return''}}
+{const k=banner;banner=function(t,s){try{if(typeof t==='string'&&/^Hole \d/.test(t)&&H&&!H.range){const pn=k120Pin();if(pn)s=(s||'')+' · '+pn}}catch(e){}return k.call(this,t,s)}}
+// ---- wildlife: geese (Hunt Hollow, Essex), an alligator by the water (Heron Marsh) ----
+function k120Goose(){const g=new THREE.Group(),wm=new THREE.MeshStandardMaterial({color:col('#6e6152'),roughness:.9}),bm=new THREE.MeshStandardMaterial({color:col('#151515'),roughness:.8}),lm=new THREE.MeshStandardMaterial({color:col('#d9d4c6'),roughness:.9});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),wm);body.scale.set(1,.72,1.6);body.position.y=.3;g.add(body);const belly=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),lm);belly.scale.set(1,.6,1.3);belly.position.set(0,.24,.05);g.add(belly);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.36,6),bm);neck.position.set(0,.5,.3);neck.rotation.x=.35;g.add(neck);const head=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),bm);head.scale.set(1,.9,1.4);head.position.set(0,.69,.37);g.add(head);
+ const chin=new THREE.Mesh(new THREE.SphereGeometry(.035,6,4),lm);chin.position.set(0,.665,.4);g.add(chin);g.userData.neck=neck;g.userData.head=head;head.add(chin);chin.position.set(0,-.025,.035);g.traverse(o=>{if(o.isMesh)o.castShadow=Q>0});return g}
+function k120Gator(){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:col('#2c3522'),roughness:.95});const b=new THREE.Mesh(new THREE.SphereGeometry(.3,10,6),m);b.scale.set(1,.42,3.3);b.position.y=.12;g.add(b);
+ const hd=new THREE.Mesh(new THREE.BoxGeometry(.32,.16,.7),m);hd.position.set(0,.1,1.25);g.add(hd);const tl=new THREE.Mesh(new THREE.ConeGeometry(.18,1.5,6),m);tl.rotation.x=-Math.PI/2;tl.position.set(0,.1,-1.6);g.add(tl);
+ for(const[x,z]of[[.3,.6],[-.3,.6],[.3,-.5],[-.3,-.5]]){const l=new THREE.Mesh(new THREE.BoxGeometry(.12,.08,.26),m);l.position.set(x,.05,z);g.add(l)}return g}
+{const k=build3D;build3D=function(){const r=k.apply(this,arguments);try{K120.geese=[];K120.gator=null;if(!H||H.range||!holeG)return r;const ci=S.ci,R=mulberry((S.holes[S.k]||0)*977+ci*31);
+ if((ci===4||ci===5)&&R()<.7){const P=H.path,q=P[Math.floor(P.length*(.45+R()*.25))];if(q){const n=3+Math.floor(R()*4),off=(R()<.5?-1:1)*(6+R()*10);for(let i=0;i<n;i++){const x=q.x-q.dz*(off+(R()-.5)*6)+q.dx*(R()-.5)*8,z=q.z+q.dx*(off+(R()-.5)*6)+q.dz*(R()-.5)*8,pr=probe(H,x,z);if(pr.s===WATER||pr.s===SAND)continue;
+   const go=k120Goose();go.position.set(x,pr.h,z);go.rotation.y=R()*6.28;go.userData.ph=R()*6;holeG.add(go);K120.geese.push(go)}}}
+ if(ci===2&&R()<.8){const P=H.path;outer:for(let t=0;t<260;t++){const q=P[Math.floor(R()*P.length)],l=(R()-.5)*90,x=q.x-q.dz*l,z=q.z+q.dx*l;if(probe(H,x,z).s!==WATER)continue;
+   for(let a=0;a<8;a++){const ang=a*.785,x2=x+Math.cos(ang)*3,z2=z+Math.sin(ang)*3,p2=probe(H,x2,z2);if(p2.s!==WATER&&p2.s!==OOB){const gt=k120Gator();gt.position.set((x+x2)/2,Math.max(probe(H,(x+x2)/2,(z+z2)/2).h,p2.h-.25),(z+z2)/2);gt.rotation.y=Math.atan2(x-x2,z-z2);holeG.add(gt);K120.gator=gt;break outer}}}}
+}catch(e){}return r}}
+function k120Life(){requestAnimationFrame(k120Life);try{if(!K120.geese.length)return;const t=performance.now()/1000,b=ball.position,fl=S.phase==='flight'||S.phase==='wait';
+ for(const g of K120.geese){if(g.userData.fly){g.position.y+=.08;g.position.x+=g.userData.vx;g.position.z+=g.userData.vz;if(g.position.y>40)g.visible=false;continue}
+  const n=g.userData.neck,h=g.userData.head,peck=Math.max(0,Math.sin(t*1.3+g.userData.ph))**8;h.position.y=.69-peck*.4;h.position.z=.37+peck*.12;n.rotation.x=.35+peck*.9;n.position.z=.3+peck*.05;n.position.y=.5-peck*.12;
+  if(fl&&Math.hypot(b.x-g.position.x,b.z-g.position.z)<22&&b.y-probe(H,b.x,b.z).h<6){g.userData.fly=1;const a=Math.random()*6.28;g.userData.vx=Math.cos(a)*.18;g.userData.vz=Math.sin(a)*.18;if(!K120.honk){K120.honk=1;toast('The geese take off!',1300);setTimeout(()=>K120.honk=0,4000)}}}}catch(e){}}
+requestAnimationFrame(k120Life);
+// ---- settings in the pause menu ----
+try{const k=pkPauseExtra;pkPauseExtra=function(){return (k.apply(this,arguments)||'')+`<button data-a="k120com">Commentary voice: ${K120.st.com?'On':'Off'}</button><button data-a="k120cad">Caddie voice: ${K120.st.cad?'On':'Off'}</button><button data-a="k120big">Large text: ${K120.st.big?'On':'Off'}</button><button data-a="k120cb">Colour-blind colours: ${K120.st.cb?'On':'Off'}</button><button data-a="k120hist">1936 hickory mode: ${K120.st.hist?'On':'Off'}</button>`}}catch(e){}
+try{const k=pkAct;pkAct=function(a){const m={k120com:'com',k120cad:'cad',k120big:'big',k120cb:'cb',k120hist:'hist'}[a];if(m){K120.st[m]=K120.st[m]?0:1;k120Save();k120Apply();if(m==='cb'&&!K120.st.cb){try{pkTraceCol()}catch(e){}}
+  const nm={com:'Commentary voice',cad:'Caddie voice',big:'Large text',cb:'Colour-blind colours',hist:'1936 hickory mode'}[m];toast(nm+(K120.st[m]?' on':' off')+(m==='hist'&&K120.st[m]?': hickory clubs fly 10% shorter and are less forgiving':''),2200);try{$('#modal').hidden=true}catch(e){}return}return k.apply(this,arguments)}}catch(e){}
+k120Apply();
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
