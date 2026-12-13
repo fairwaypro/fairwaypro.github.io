@@ -724,7 +724,7 @@ function build3D(){
  if(holeG){scene.remove(holeG);disposeG(holeG)}
  holeG=new THREE.Group();scene.add(holeG);flag=null;greenGrid=null;
  const th=H.th,TC=[];[th.fair,th.fair,th.rough,th.heavy,th.sand,th.green,th.green,'#5e5a3c',th.heavy].forEach((h,i)=>{const c=col(h);TC[i]=[c.r,c.g,c.b]});
- const cpc=col('#bdb6a6'),CART=[cpc.r,cpc.g,cpc.b],st=Q>1?1.25:1.7,bb=H.bb,nx=Math.ceil((bb.x1-bb.x0)/st)+1,nz=Math.ceil((bb.z1-bb.z0)/st)+1,N=nx*nz;
+ const cpc=col('#bdb6a6'),CART=[cpc.r,cpc.g,cpc.b],st=Q>1?1.25:Q>0?1.7:2.2,bb=H.bb,nx=Math.ceil((bb.x1-bb.x0)/st)+1,nz=Math.ceil((bb.z1-bb.z0)/st)+1,N=nx*nz;
  const P=new Float32Array(N*3),C=new Float32Array(N*3),U=new Float32Array(N*2);let o=0;const TB=new Map(),tk=(a,b)=>a*100003+b;for(const t of H.trees){if(t.type==='bush')continue;const k=tk(Math.floor(t.x/12),Math.floor(t.z/12));if(!TB.has(k))TB.set(k,[]);TB.get(k).push(t)}
  const shade=(x,z)=>{let s=0;const cx2=Math.floor(x/12),cz2=Math.floor(z/12);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=TB.get(tk(cx2+a,cz2+b));if(L)for(const t of L){const d=Math.hypot(x-t.x+1.5,z-t.z+1),r=(t.cr||t.r)*1.15;if(d<r)s=Math.max(s,1-d/r)}}return 1-.42*s};
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=bb.x0+i*st,z=bb.z0+j*st,p=probe(H,x,z),s=p.s;let c=TC[s===OOB?HEAVY:s],m;
@@ -1058,7 +1058,7 @@ $('#cprev').onclick=()=>chClub(-1);$('#cnext').onclick=()=>chClub(1);
 function chClub(d){if(S.phase!=='ready')return;S.club=(S.club+d+14)%14;if(S.club===13)S.spin={x:0,y:0};if(S.stype&&!pkStypeOK(S.stype))S.stype=0;suggestPutt();drawSpin();updPreview();updHUD()}
 $('#stype').onclick=()=>{if(S.phase!=='ready'||S.club===13)return;let n=((S.stype||0)+1)%3;if(n===2&&(S.club<9||S.club>12))n=0;S.stype=n;updPreview();toast(['Normal shot','Punch: low flight, less wind, more roll','Flop: high and soft, wedges only'][n],1800)};
 $('#bview').onclick=()=>{if(S.phase!=='ready')return;S.view=pkNextView();updHUD()};$('#bgrid').onclick=()=>{S.grid=!S.grid;updPreview();updHUD()};
-$('#bmenu').onclick=()=>{if(S.phase==='menu')return;modal(`<h2>Paused</h2><div class="mact" style="flex-direction:column"><button class="p" data-a="close">Resume</button>${S.mode!=='range'?'<button data-a="card">Scorecard</button>':''}${pkMullOK()&&S.mull&&S.mull.k===S.k&&S.mull.pi===S.pi&&!cur().done&&S.phase!=='holing'?'<button data-a="mull">Mulligan: retake last shot'+pkMullTxt()+'</button>':''}${pkPauseExtra()}<button data-a="gfx">Graphics: ${Q>1?'High':'Medium'}</button><button data-a="snd">Sound: ${S.mute?'Off':'On'}</button><button data-a="home">Quit to menu</button></div>`)};
+$('#bmenu').onclick=()=>{if(S.phase==='menu')return;modal(`<h2>Paused</h2><div class="mact" style="flex-direction:column"><button class="p" data-a="close">Resume</button>${S.mode!=='range'?'<button data-a="card">Scorecard</button>':''}${pkMullOK()&&S.mull&&S.mull.k===S.k&&S.mull.pi===S.pi&&!cur().done&&S.phase!=='holing'?'<button data-a="mull">Mulligan: retake last shot'+pkMullTxt()+'</button>':''}${pkPauseExtra()}<button data-a="gfx">Graphics: ${kQName()}</button><button data-a="snd">Sound: ${S.mute?'Off':'On'}</button><button data-a="home">Quit to menu</button></div>`)};
 addEventListener('keydown',e=>{if(!$('#modal').hidden||e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();if(S.phase==='flyover')endFly();else if(S.phase==='flight')S.ff=4;return}if(S.phase!=='ready')return;const stp=(S.club===13?.003:.008)*(e.shiftKey?.25:1);if(e.key==='ArrowLeft'){S.aim+=stp;updPreview()}else if(e.key==='ArrowRight'){S.aim-=stp;updPreview()}else if(e.key==='ArrowUp')chClub(-1);else if(e.key==='ArrowDown')chClub(1);else if(e.key==='v'){S.view=pkNextView();updHUD()}});
 let nudT=0;for(const[id,sg]of[['#nl',1],['#nr',-1]]){const el=$(id);const go=()=>{if(S.phase!=='ready')return;S.aim+=sg*(S.club===13?.0015:.004);updPreview()};el.addEventListener('pointerdown',e=>{e.stopPropagation();go();clearInterval(nudT);nudT=setInterval(go,90)});for(const ev of['pointerup','pointerleave','pointercancel'])el.addEventListener(ev,()=>clearInterval(nudT))}
 
@@ -1100,7 +1100,7 @@ function home(){S.rid++;S.phase='menu';S.mode=null;if(!H||H.range||H.ci!==1){H=g
  <button class="mb" data-go="mp"><div class="h">Local multiplayer</div><div class="d">Pass and play, 2–4 players</div></button>
  <button class="mb" data-go="range"><div class="h">Driving range</div><div class="d">Dial in every club</div></button>
  <button class="mb" data-go="locker"><div class="h">Locker room</div><div class="d">Customize your golfer and club skins</div></button></div>
- <div class="mfoot"><button class="link" data-go="how">How to play</button><button class="link" data-go="gfx">Graphics: ${Q>1?'High':'Medium'}</button><button class="link" data-go="assist">Assists: ${S.assist?'Full':'Pro'}</button><button class="link" data-go="crowd">Crowds: ${O2.crowdOn?'On':'Off'}</button><button class="link" data-go="snd">Sound: ${S.mute?'Off':'On'}</button><button class="link" data-go="stats">My stats</button></div></div>`)}
+ <div class="mfoot"><button class="link" data-go="how">How to play</button><button class="link" data-go="gfx">Graphics: ${kQName()}</button><button class="link" data-go="assist">Assists: ${S.assist?'Full':'Pro'}</button><button class="link" data-go="crowd">Crowds: ${O2.crowdOn?'On':'Off'}</button><button class="link" data-go="snd">Sound: ${S.mute?'Off':'On'}</button><button class="link" data-go="stats">My stats</button></div></div>`)}
 const SU={ci:0,len:'9f',gsp:'med',firm:'med',pins:'tournament',teeBox:0,wx:'random',opp:2,diff:1,np:2,names:['','Player 2','Player 3','Player 4']};
 function courseCards(sel){return`<div class="cgrid">${COURSES.map((c,i)=>{const t=THEMES[c.theme];return`<button class="cc${i===sel?' sel':''}" data-ci="${i}"><div class="sw" style="background:linear-gradient(100deg,${t.heavy} 0 18%,${t.rough} 18% 34%,${t.fair} 34% 70%,${t.green} 70% 86%,${t.sand} 86%)"><i>${t.label}</i></div><div class="bd"><div class="n">${c.name}</div><div class="l">${c.loc}</div><div class="l">Par ${c.par} · ${c.total.toLocaleString('en-US')} yd</div></div></button>`}).join('')}</div>`}
 const seg=(key,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button data-k="${key}" data-v="${v}" class="${String(SU[key])===String(v)?'on':''}">${l}</button>`).join('')}</div>`;
@@ -1157,7 +1157,7 @@ M.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;a
  if(t.dataset.buy!=null){const P=prof(),i=+t.dataset.buy;if(!P.owned.includes(i)){const c1=Math.round(SETS[i].cost/1000);if(P.money<c1)return;P.money-=c1;P.owned.push(i)}P.set=i;LS.set('fp_career',P);return career()}
  const g=t.dataset.go;if(!g)return;
  if(g==='home')home();else if(g==='locker')locker();else if(g==='quick'||g==='vs'||g==='mp')setup(g);else if(g==='career')career();else if(g==='how')how();
- else if(g==='gfx'){Q=Q>1?1:2;LS.set('fp_q',Q);applyQuality();home()}
+ else if(g==='gfx'){Q=kQNext();LS.set('fp_q',Q);applyQuality();home()}
  else if(g==='crowd'){o2set('crowdOn',O2.crowdOn?0:1);home();toast(O2.crowdOn?'Crowds on':'Crowds off: no spectators or crowd noise',2200)}else if(g==='assist'){S.assist=S.assist?0:1;LS.set('fp_assist',S.assist);home();toast(S.assist?'Full assists: wind in the aim arc, full putt line, suggested putt power':'Pro assists: no wind in the arc, short putt line, no putt suggestion',3000)}
  else if(g==='snd'){S.mute=!S.mute;LS.set('fp_mute',S.mute);home()}
  else if(g==='stats'){const s=LS.get('fp_stats',{}),pc=(a,b)=>b?Math.round(a/b*100)+'%':'–';modal(`<h2>My stats</h2><div class="sm">Your shots across every round (not range or other players).</div><div class="kpis" style="margin-top:14px">${[['Holes played',s.holes||0],['Fairways hit',pc(s.fir||0,s.firA)],['Greens in regulation',pc(s.gir||0,s.girA)],['Putts per hole',s.holes?((s.putts||0)/s.holes).toFixed(2):'–'],['Longest drive',s.longest?s.longest+' yd':'–'],['Birdies',s.birdies||0],['Eagles',s.eagles||0],['Holes in one',s.aces||0]].map(([k,v])=>`<div class="kpi"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('')}</div><div class="mact"><button class="p" data-a="close">Close</button><button data-a="sreset">Reset stats</button></div>`)}
@@ -1174,7 +1174,7 @@ $('#modal').addEventListener('click',e=>{const t=e.target.closest('button');if(!
  else if(a==='again'){m.hidden=true;startRound()}
  else if(a==='career'){m.hidden=true;career()}
  else if(a==='card'){scorecard(false,true)}
- else if(a==='gfx'){Q=Q>1?1:2;LS.set('fp_q',Q);applyQuality();t.textContent=`Graphics: ${Q>1?'High':'Medium'}`}
+ else if(a==='gfx'){Q=kQNext();LS.set('fp_q',Q);applyQuality();t.textContent=`Graphics: ${kQName()}`}
  else if(a==='snd'){S.mute=!S.mute;LS.set('fp_mute',S.mute);t.textContent=`Sound: ${S.mute?'Off':'On'}`}
  else if(a==='mull'){m.hidden=true;S.rid++;const M2=S.mull,p=cur();S.mull=null;if(p.mullLeft!=null&&p.mullLeft!==Infinity)p.mullLeft--;S.vel.set(0,0,0);p.strokes=M2.strokes;p.pos={x:M2.x,z:M2.z};ball.position.set(M2.x,probe(H,M2.x,M2.z).h,M2.z);prepareShot();S.club=M2.club;S.aim=M2.aim;suggestPutt();updPreview();updHUD();toast('Mulligan: take it again',1600)}
  else if(a==='sreset'){try{localStorage.removeItem('fp_stats')}catch(e){}m.hidden=true}
@@ -3221,7 +3221,7 @@ function k14Range(){openMenu(`<div class="hdr"><button class="back" data-go="hom
 function k14Set(){const on=v=>v?'On':'Off';openMenu(`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Settings</h2></div><div class="mbtns">
  <button class="mb" data-pk="st:snd"><div class="h">Sound: ${S.mute?'Off':'On'}</div><div class="d">Mute or unmute the game</div></button>
  <button class="mb" data-pk="vol2"><div class="h">Volume</div><div class="d">Ball, nature and crowd levels</div></button>
- <button class="mb" data-pk="st:gfx"><div class="h">Graphics: ${Q>1?'High':'Medium'}</div><div class="d">Lower it if the game runs slowly</div></button>
+ <button class="mb" data-pk="st:gfx"><div class="h">Graphics: ${kQName()}</div><div class="d">Lower it if the game runs slowly</div></button>
  <button class="mb" data-pk="st:assist"><div class="h">Assists: ${S.assist?'Full':'Pro'}</div><div class="d">Full shows wind in the aim arc and putt help</div></button>
  <button class="mb" data-pk="st:crowd"><div class="h">Crowds: ${on(O2.crowdOn)}</div><div class="d">Spectators and crowd noise</div></button>
  <button class="mb" data-go="stats"><div class="h">My stats</div><div class="d">Fairways, greens, putts and more</div></button>
@@ -3234,7 +3234,7 @@ const k14A=pkAct;pkAct=function(a){
   if(a==='settings'){K14.lk=0;return k14Set()}
   if(a.startsWith('st:')){const k=a.slice(3);
    if(k==='snd'){S.mute=!S.mute;LS.set('fp_mute',S.mute)}
-   else if(k==='gfx'){Q=Q>1?1:2;LS.set('fp_q',Q);applyQuality()}
+   else if(k==='gfx'){Q=kQNext();LS.set('fp_q',Q);applyQuality()}
    else if(k==='assist'){S.assist=S.assist?0:1;LS.set('fp_assist',S.assist)}
    else if(k==='crowd'){o2set('crowdOn',O2.crowdOn?0:1)}
    return k14Set()}
@@ -6202,7 +6202,7 @@ function k73Forest(){if(!H||H.range||!holeG)return;const th=H.th;let kinds=(th.t
  holeG.children.forEach(o=>{if(o.isInstancedMesh&&o.geometry&&o.geometry.type==='ConeGeometry'&&o.material&&o.material.flatShading&&o.count>=300)o.visible=false});
  const R=mulberry(H.seed+991),bb=H.bb,cx=(bb.x0+bb.x1)/2,cz=(bb.z0+bb.z1)/2,ow=(bb.x1-bb.x0)/2,ohh=(bb.z1-bb.z0)/2,bad=new Set([FAIR,GREEN,FRINGE,TEE,SAND,WATER]),out=[];
  const ok=(x,z)=>{if(Math.hypot(x-H.tee.x,z-H.tee.z)<70||Math.hypot(x-H.green.x,z-H.green.z)<55)return false;for(const[ox,oz]of[[0,0],[9,0],[-9,0],[0,9],[0,-9],[6,6],[-6,-6]]){if(bad.has(probe(H,x+ox,z+oz).s))return false}return true};
- const N=Q>1?800:480;for(let i=0;i<N*3&&out.length<N;i++){let x,z;if(i%3===0||K73.ring){const a=R()*6.283,rr=K73.ring?1+R()*.7:.55+R()*.75;x=cx+Math.cos(a)*ow*rr;z=cz+Math.sin(a)*ohh*rr}else{const pt=H.path[Math.floor(R()*H.path.length)],side=R()<.5?-1:1,lat=(H.oob||80)*(.55+R()*.9);x=pt.x+pt.dz*lat*side;z=pt.z-pt.dx*lat*side}
+ const N=Q>1?800:Q>0?480:260;for(let i=0;i<N*3&&out.length<N;i++){let x,z;if(i%3===0||K73.ring){const a=R()*6.283,rr=K73.ring?1+R()*.7:.55+R()*.75;x=cx+Math.cos(a)*ow*rr;z=cz+Math.sin(a)*ohh*rr}else{const pt=H.path[Math.floor(R()*H.path.length)],side=R()<.5?-1:1,lat=(H.oob||80)*(.55+R()*.9);x=pt.x+pt.dz*lat*side;z=pt.z-pt.dx*lat*side}
   if(!ok(x,z))continue;const k=kinds[Math.floor(R()*kinds.length)],hh=(k==='pine'?16+R()*14:k==='cypress'?12+R()*9:11+R()*9)*(th.ts||1);out.push({x,z,y:probe(H,x,z).h,h:hh,r:k==='pine'?hh*.24:k==='cypress'?hh*.16:hh*.38,c:R(),v:R(),rot:R()*6.28,type:k})}
  k73Trees(out,holeG,false,1)}
 function k73Polish(){if(!holeG)return;const T=k73Tex();
@@ -6308,7 +6308,7 @@ function k76Geo(){const g=new THREE.BufferGeometry(),P=[],C=[];
  // normals pointing up look best for grass lit from above
  const N=g.attributes.normal;for(let i=0;i<N.count;i++)N.setXYZ(i,0,1,0);return g}
 function k76Build(){try{if(!H||H.range||!holeG)return;if(K76.im&&K76.im.parent)K76.im.parent.remove(K76.im);
- const NMAX=Q>1?6500:3200;if(!K76.geo)K76.geo=k76Geo();if(!K76.mat)K76.mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide});
+ const NMAX=Q>1?6500:Q>0?3200:1300;if(!K76.geo)K76.geo=k76Geo();if(!K76.mat)K76.mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide});
  const im=new THREE.InstancedMesh(K76.geo,K76.mat,NMAX);im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(NMAX*3).fill(1),3);im.frustumCulled=false;im.receiveShadow=true;K76.im=im;holeG.add(im);
  const b=ball.position,th=H.th,R=mulberry(((b.x*73)|0)^((b.z*91)|0)^H.seed),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new V3(),p=new V3(),c=new THREE.Color(),eu=new THREE.Euler();
  const fwd=typeof S.aim==='number'?S.aim:0,fx=Math.sin(fwd),fz=Math.cos(fwd);
@@ -10593,7 +10593,7 @@ try{K25.hubs.shop[2].push(['k85:menu','Celebrations','Confetti and fireworks whe
 const K86={pts:null,kind:'',last:0,lights:null};
 function k86Want(){try{if(!H||H.range)return'';if(WXK==='rain')return'rain';if(H.seas2==='winter'||WXK==='snow')return'snow';return''}catch(e){return''}}
 function k86Clear(){if(K86.pts){try{scene.remove(K86.pts);K86.pts.geometry.dispose();K86.pts.material.dispose()}catch(e){}K86.pts=null;K86.kind=''}}
-function k86Make(kind){k86Clear();const N=kind==='rain'?(Q>1?1600:800):(Q>1?1400:700),g=new THREE.BufferGeometry();
+function k86Make(kind){k86Clear();const N=kind==='rain'?(Q>1?1600:Q>0?800:380):(Q>1?1400:Q>0?700:320),g=new THREE.BufferGeometry();
  if(kind==='rain'){const p=new Float32Array(N*6);for(let i=0;i<N;i++){const x=(Math.random()-.5)*70,y=Math.random()*34,z=(Math.random()-.5)*70;p.set([x,y,z,x+.05,y+.9,z],i*6)}g.setAttribute('position',new THREE.BufferAttribute(p,3));
   K86.pts=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xb9c6d4,transparent:true,opacity:.42,depthWrite:false}))}
  else{const p=new Float32Array(N*3);for(let i=0;i<N;i++)p.set([(Math.random()-.5)*70,Math.random()*30,(Math.random()-.5)*70],i*3);g.setAttribute('position',new THREE.BufferAttribute(p,3));
@@ -14606,6 +14606,45 @@ function kHalo(d){try{
  kHaloS.position.copy(ball.position);kHaloS.material.opacity=Math.min(.8,(d-9)/25);
  const sm=innerHeight<520||innerWidth<520;kHaloS.scale.setScalar((sm?.04:.03)*(S.phase==='flight'?1.15:1));
 }catch(e){}}
+
+// ---------- p117: graphics quality Auto / Low / Medium / High (Phase 1 performance, Dec 2026) ----------
+// Q: 0 Low, 1 Medium, 2 High. Auto picks from the device (Chromebooks and phones start on Low or Medium).
+const KQN=['Low','Medium','High'];
+function kQAuto(){try{
+ const ua=navigator.userAgent||'',mob=/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/.test(ua)),cros=/CrOS/.test(ua),
+  cores=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||4,dpr=devicePixelRatio||1;let gpu='';
+ try{const gl=R3.getContext(),e=gl.getExtension('WEBGL_debug_renderer_info');if(e)gpu=String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)||'')}catch(e){}
+ const strong=/NVIDIA|GeForce|RTX|GTX|Radeon(?! Vega 3)|AMD|Apple M\d|Apple GPU/i.test(gpu)&&!/Mali|Adreno|PowerVR/i.test(gpu);
+ const weak=/Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Intel\(R\) (HD|UHD) Graphics(?! 6[23]0)|Intel.*Celeron|Gen ?7/i.test(gpu);
+ if(cros)return strong?1:0;
+ if(mob){if(/iPhone|iPad|Macintosh/.test(ua)&&cores>=6)return 1;return mem>=8&&cores>=8&&!weak?1:0}
+ if(weak||cores<=2||mem<=2)return 0;
+ if(cores<=4||mem<=4)return strong?1:1;
+ return strong?2:1}catch(e){return 1}}
+function kQIsAuto(){return LS.get('fp_qauto',1)?1:0}
+function kQName(){return (kQIsAuto()?'Auto (':'')+KQN[Math.max(0,Math.min(2,Q))]+(kQIsAuto()?')':'')}
+// cycle: Auto -> Low -> Medium -> High -> Auto
+function kQNext(){if(kQIsAuto()){LS.set('fp_qauto',0);return 0}if(Q<2)return Q+1;LS.set('fp_qauto',1);return kQAuto()}
+// first run: existing players keep the level they picked; new players get Auto
+try{if(LS.get('fp_qauto',null)===null){let had=false;try{had=localStorage.getItem('fp_q')!=null}catch(e){}LS.set('fp_qauto',had?0:1)}
+ if(kQIsAuto()){Q=kQAuto();LS.set('fp_q',Q)}}catch(e){}
+// Low: lower drawing resolution, smaller shadow map, no faraway holes, tree shadows off
+{const k=applyQuality;applyQuality=function(){k.apply(this,arguments);try{
+ if(Q<=0){R3.setPixelRatio(Math.min(devicePixelRatio,.85));sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
+  if(typeof K36!=="undefined"){K36.min=.55;K36.r=Math.min(devicePixelRatio,.85)}try{kQLowShadows()}catch(e){}}
+ else if(typeof K36!=='undefined')K36.min=.7;
+ if(typeof K52!=='undefined'&&LS.get('fp_k52on',null)===null)K52.on=Q>0;
+}catch(e){}}}
+try{const k=k36Max;k36Max=function(){return Q<=0?Math.min(devicePixelRatio,.85):k()}}catch(e){}
+try{applyQuality()}catch(e){}
+{const k=build3D;build3D=function(){const r=k.apply(this,arguments);try{kQLowShadows()}catch(e){}return r}}
+function kQLowShadows(){if(Q>0||!holeG)return;holeG.traverse(o=>{if(o.isInstancedMesh&&o.count>6)o.castShadow=false})}
+// Medium that still struggles drops to Low once (like the existing High -> Medium step)
+const KQM={f:0,t0:0,low:0,done:LS.get('fp_kqm',0)};
+function kQMon(now){requestAnimationFrame(kQMon);try{if(window.FP_NOAUTO||KQM.done||Q!==1||!kQIsAuto()||!H||H.range||document.hidden||!(S.phase==='ready'||S.phase==='flight'||S.phase==='aim')){KQM.f=0;KQM.t0=now;return}
+ KQM.f++;const el=now-KQM.t0;if(el<4000)return;const fps=KQM.f*1000/el;KQM.f=0;KQM.t0=now;KQM.low=fps<22?KQM.low+1:0;
+ if(KQM.low>=3){KQM.done=1;LS.set('fp_kqm',1);Q=0;LS.set('fp_q',Q);applyQuality();try{kQLowShadows()}catch(e){}toast('Switched graphics to Low so the game runs smoother. Change it any time in Settings.',4200)}}catch(e){}}
+requestAnimationFrame(kQMon);
 
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
