@@ -14646,6 +14646,44 @@ function kQMon(now){requestAnimationFrame(kQMon);try{if(window.FP_NOAUTO||KQM.do
  if(KQM.low>=3){KQM.done=1;LS.set('fp_kqm',1);Q=0;LS.set('fp_q',Q);applyQuality();try{kQLowShadows()}catch(e){}toast('Switched graphics to Low so the game runs smoother. Change it any time in Settings.',4200)}}catch(e){}}
 requestAnimationFrame(kQMon);
 
+// ---------- p118: Phase 2 physics gaps (Dec 2026) ----------
+// Most of Phase 2 already existed (lies incl. fried egg, fat/thin/flyers, 9 shot types, spin, lip-outs, pin in/out, relief, unplayable,
+// provisional, contour grid + beads, ball-speed stats). This adds what was still missing:
+//  1) the ball can hit the flagstick in the air (approach shots rattle off the pin)
+//  2) air temperature changes carry (cold air = shorter, hot = longer), shown once per hole
+//  3) low, fast shots can skip off water
+//  4) the wind can shift a little between shots (not in competitive rounds)
+//  5) bunker lies can land in an unraked footprint
+const K118={tempShown:null};
+function k118Comp(){try{return typeof k99Comp==='function'&&k99Comp()}catch(e){return false}}
+// ---- 2) temperature ----
+function k118Temp(){const t={morning:58,dew:56,noon:86,afternoon:80,sunny:74,golden:70,twilight:66,night:62,windy:64,rain:60,mist:57,fog:55,snow:36,winter:40}[WXK];
+ let v=t==null?72:t;try{if(H&&H.th&&/links/.test(H.th.name||''))v-=6}catch(e){}return v}
+function k118TempMul(){return 1+(k118Temp()-72)*.0011}
+{const k=shotParams;shotParams=function(pw,dev){const sp=k.apply(this,arguments);try{if(S.club!==13&&!(H&&H.range&&S.mode==='range'&&false)){const m=k118TempMul();if(m!==1){sp.carry*=m;sp.v=Math.sqrt(G*Math.max(sp.carry,.1)/Math.sin(2*sp.th))}}}catch(e){}return sp}}
+{const k=carryYd;carryYd=function(ci,pw){const r=k.apply(this,arguments);try{if(ci!==13)return r*k118TempMul()}catch(e){}return r}}
+{const k=prepareShot;prepareShot=function(){const r=k.apply(this,arguments);try{if(H&&!H.range){const key=S.k+':'+(S.ci||0);if(K118.tempShown!==key){K118.tempShown=key;const t=k118Temp(),d=Math.round((k118TempMul()-1)*150);
+   if(Math.abs(d)>=1)later(()=>{try{if(S.phase==='ready')toast(`${t}°F: the ball flies about ${Math.abs(d)} yd ${d>0?'farther':'shorter'} on a 150-yard shot`,2600)}catch(e){}},2600)}}}catch(e){}return r}}
+// ---- 1) flagstick hits in the air ----
+{const k=stepBall;stepBall=function(dt){k.apply(this,arguments);try{const sh=S.shot,b=ball.position,v=S.vel;
+ if(!sh||sh.poleHit||S.mode2!=='air'||S.phase!=='flight'||H.range||S.pinIn===false)return;const ph=H.pin.h!=null?H.pin.h:probe(H,H.pin.x,H.pin.z).h;
+ const dx=b.x-H.pin.x,dz=b.z-H.pin.z,d=Math.hypot(dx,dz);if(d>.034||b.y>ph+2.13||b.y<ph+.04)return;
+ const nx=d>1e-4?dx/d:-v.x/(Math.hypot(v.x,v.z)||1),nz=d>1e-4?dz/d:-v.z/(Math.hypot(v.x,v.z)||1),vn=v.x*nx+v.z*nz;if(vn>=0)return;
+ sh.poleHit=1;v.x-=1.7*vn*nx;v.z-=1.7*vn*nz;v.x*=.3;v.z*=.3;v.y=Math.min(v.y,0)*.4;b.x=H.pin.x+nx*.036;b.z=H.pin.z+nz*.036;sh.side=0;
+ try{sfx.knock()}catch(e){}try{k48Buzz&&k48Buzz(30)}catch(e){}toast(b.y<ph+.6?'Off the flagstick!':'Rattled the flagstick!',1600)}catch(e){}}}
+// ---- 3) skipping off water ----
+{const k=land;land=function(pr){try{const sh=S.shot,v=S.vel,b=ball.position;
+ if(pr.s===WATER&&sh&&!sh.putt&&(sh.skips||0)<3){const hs=Math.hypot(v.x,v.z),ang=Math.abs(v.y)/(hs||1);
+  if(hs>16&&ang<.3){sh.skips=(sh.skips||0)+1;v.y=Math.abs(v.y)*.42+1.2;v.x*=.62;v.z*=.62;b.y=Math.max(b.y,pr.h)+.06;sh.bounced=true;sh.side=0;
+   try{burst(b.x,b.y,b.z,26,'#d8eef8',1.4,2.6);sfx.splash()}catch(e){}if(sh.skips===1)toast('Skipped off the water!',1500);return}}}catch(e){}return k.apply(this,arguments)}}
+// ---- 4) wind shifts between shots ----
+{const k=shoot;shoot=function(){const r=k.apply(this,arguments);try{if(!H||H.range||S.daily||k118Comp()||S.mode==='pputt'||S.mode==='range'||S.mode==='moment'||!S.wind||!S.wind.mph)return r;
+ if(Math.random()<.3){const w=(WX[WXK]&&WX[WXK].wind)||[0,10],a0=Math.atan2(S.wind.x,S.wind.z),da=(Math.random()-.5)*.6,mph=Math.max(w[0],Math.min(w[1]+2,S.wind.mph+(Math.random()-.5)*4)),a=a0+da,ms=mph*.447;
+  const big=Math.abs(da)>.22||Math.abs(mph-S.wind.mph)>2.4;S.wind={x:Math.sin(a)*ms,z:Math.cos(a)*ms,mph};K118.windMsg=big?Math.round(mph):null}}catch(e){}return r}}
+{const k=prepareShot;prepareShot=function(){const r=k.apply(this,arguments);try{if(K118.windMsg!=null&&S.phase==='ready'){const m=K118.windMsg;K118.windMsg=null;try{updHUD()}catch(e){}later(()=>{try{if(S.phase==='ready')toast(`The wind has shifted: now ${m} mph`,2000)}catch(e){}},900)}}catch(e){}return r}}
+// ---- 5) footprint in the bunker ----
+try{if(typeof K40V!=='undefined'&&K40V.sand&&!K40V.sand.some(x=>/footprint/i.test(x[0]))){K40V.sand.push(['In a footprint',8,.86,1.25,.9,'Unraked footprint: awkward lie, less control','r'])}}catch(e){}
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
