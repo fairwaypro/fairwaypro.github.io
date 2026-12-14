@@ -4501,6 +4501,9 @@ function k45Pause(){const box=document.querySelector('#modal .mact');if(!box)ret
 const K46={key:'fp_p46'};
 function k46Get(){const d=LS.get(K46.key,null)||{};d.o=d.o||{};d.h=d.h||[];d.c=d.c||{};d.r=d.r||0;return d}
 function k46Set(d){LS.set(K46.key,d)}
+// rounds started (not only finished): people often don't have time to finish a round
+function k46Rs(d){return Math.max(d.rs||0,d.r||0)}
+{const k=startRound;startRound=function(){try{if(S.mode!=='range'&&S.mode!=='mp'&&!(S.daily&&S.daily.prac)&&S.mode!=='pputt'){const d=k46Get();d.rs=k46Rs(d)+1;if(!d.since)d.since=Date.now();k46Set(d)}}catch(e){}return k.apply(this,arguments)}}
 const k46CH=commitHole;commitHole=function(p,score){
  try{if(p&&p.me&&p.hd&&S.mode!=='range'&&H&&!H.range){const d=k46Get(),hd=p.hd,par=H.par,df=score-par,o=d.o,inc=(k,v=1)=>o[k]=(o[k]||0)+v;
   if(!d.since)d.since=Date.now();
@@ -4537,7 +4540,7 @@ function k46Prof(){
  const byC=COURSES.slice(0,9).map((c,i)=>{const r9=rec[i+':9'],r18=rec[i+':18'];return`<tr><td>${esc(c.name)}</td><td>${d.c[i]||0}</td><td>${r9!=null?fmtPar(r9):'–'}</td><td>${r18!=null?fmtPar(r18):'–'}</td></tr>`}).join('');
  const hist=d.h.slice(0,10).map(r=>`<tr><td>${new Date(r.t).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</td><td>${esc((COURSES[r.ci]||{name:'Course'}).name)}</td><td>${r.n}</td><td>${r.s}</td><td>${tpf(r.tp)}</td></tr>`).join('');
  openMenu(`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2>Profile</h2></div>
- <div class="card"><div class="big">${esc(P.name||'Golfer')}</div><div class="sm">${since?'Tracking since '+since+' · ':''}${d.r} round${d.r===1?'':'s'} logged · ${holes.toLocaleString('en-US')} holes played · ${wins} career win${wins===1?'':'s'} · ${Object.keys(badges).length} of ${BADGES.length} badges</div></div>
+ <div class="card"><div class="big">${esc(P.name||'Golfer')}</div><div class="sm">${since?'Tracking since '+since+' · ':''}${k46Rs(d)} round${k46Rs(d)===1?'':'s'} started · ${holes.toLocaleString('en-US')} holes played · ${wins} career win${wins===1?'':'s'} · ${Object.keys(badges).length} of ${BADGES.length} badges</div></div>
  <div class="kpis" style="margin-top:12px">${k46Kpi(avg==null?'–':avgf(avg),'Scoring avg (per 18)')}${k46Kpi(best18==null?'–':tpf(best18),'Best 18-hole round')}${k46Kpi(o.best||0,'Best par-or-better streak')}${k46Kpi((s.longest||0)?s.longest+' yd':'–','Longest drive')}</div>
  <h3>Insights</h3>${k46Insights(s,o,pph)}
  <h3>Scoring</h3>${n?score.map(([l,v,c])=>k46Row(l,v,n,c)).join(''):'<p class="sm">Scoring breakdown fills in as you finish holes.</p>'}
@@ -5463,7 +5466,7 @@ function k59Skin(cls){const hd=M.querySelector('.hdr'),h2=hd&&hd.querySelector('
  else if(kd[0]==='board'){const ph=tlPh(),pr=ph.k==='prac',show=pr||(!ph.pre&&(ph.k==='rd'||ph.d>=4)),tw=pr?ph.wk+1:show?ph.wk:Math.max(ph.wk+1,K55L);let bg='',sub='A brand new secret course every week. Four rounds, cut after Wednesday, prizes for everyone who finishes.';
   try{if(show){const c=tlCourse(tw),th=THEMES[c.theme];bg=`<svg class="k59bg" viewBox="0 0 1000 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${k57Scene(c,th,1000,210,'tl')}</svg>`;sub='This week at '+esc(c.name)+'. '+sub}else bg='<div class="k59bg k59mys"></div>'}catch(e){}
   hd.insertAdjacentHTML('afterend',k59Hero('board','Weekly Tour League',sub,[ph.k==='rd'?'Round '+(ph.r+1)+' is live':ph.k==='prac'?'Practice day':ph.pre?'Opens Tuesday':'Next Tuesday','Cut after Wednesday','Division climb','Cash prizes'],k59Podium(),bg));h2.style.display='none';M.classList.add('k59h')}
- else if(kd[0]==='prof'){const c0=M.querySelector('.card'),nm0=c0&&c0.querySelector('h2,h3,b')?c0.querySelector('h2,h3,b').textContent:'',facts=c0?c0.textContent.replace(nm0,'').split('·').map(x=>x.trim().replace(/^\D+(?=\d)/,'')).filter(Boolean).slice(0,4):[];let art='';try{const E=k51Eq(),it=E.outfit||K51ID.o1;art=k51Art(it,118)}catch(e){}
+ else if(kd[0]==='prof'){const c0=M.querySelector('.card'),nm0=c0&&c0.querySelector('h2,h3,b')?c0.querySelector('h2,h3,b').textContent:'',facts=c0?c0.textContent.replace(nm0,'').split('·').filter(x=>!/Tracking since/.test(x)).map(x=>x.trim().replace(/^\D+(?=\d)/,'')).filter(Boolean).slice(0,4):[];let art='';try{const E=k51Eq(),it=E.outfit||K51ID.o1;art=k51Art(it,118)}catch(e){}
   hd.insertAdjacentHTML('afterend',k59Hero('prof',c0&&c0.querySelector('h2,h3,b')?esc(c0.querySelector('h2,h3,b').textContent):'Profile','Your rank, rounds, badges and records, all in one place.',facts.length?facts:['Rounds','Badges','Records'],art));h2.style.display='none';M.classList.add('k59h')}
  else if(kd[0]==='ward'){}}
 // each screen gets the skin on open
@@ -5833,7 +5836,7 @@ function k67Alm(){const P=prof(),o=k3(),h=P.hist||[],best=h.reduce((m,x)=>typeof
  // top bar
  M.querySelectorAll('.lktabs').forEach(x=>x.remove());const hd=M.querySelector('.hdr');if(hd)hd.insertAdjacentHTML('afterend',k65Bar('prof'));
  // the plain name card repeats the name field and the hero numbers
- [...M.querySelectorAll('.card')].forEach(c=>{if(c.querySelector('.big')&&/rounds? logged/.test(c.textContent)&&!c.id&&!c.querySelector('input'))c.remove()});
+ [...M.querySelectorAll('.card')].forEach(c=>{if(c.querySelector('.big')&&/rounds? (logged|started)/.test(c.textContent)&&!c.id&&!c.querySelector('input'))c.remove()});
  // duplicate stat tiles
  const gone=['Birdies','Eagles','Longest holed putt','Chip-ins','Rounds finished','Birdies / eagles / aces'];
  M.querySelectorAll('.kpi').forEach(x=>{const l=((x.querySelector('.k')||x.querySelector('span')||{}).textContent||'').trim();if(gone.includes(l))x.remove()});
