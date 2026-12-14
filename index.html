@@ -13779,6 +13779,8 @@ if(K93.on){
  setTimeout(()=>{K93.started=1;k93Send({v:{'.sv':{increment:1}},dev:k93Dev(),l:{'.sv':'timestamp'}})},3000);
  setInterval(()=>{const now=performance.now(),dt=(now-K93.last)/1000;K93.last=now;if(!document.hidden&&Date.now()-K93.act<120000)K93.acc+=Math.min(dt,6);if(K93.acc>=60)k93Flush(60)},5000);
  addEventListener('visibilitychange',()=>{if(document.hidden)k93Flush(5)});addEventListener('pagehide',()=>k93Flush(5));
+ // rounds started (the stats page shows these: many players don't have time to finish a round)
+ {const k=startRound;startRound=function(){try{if(S.mode!=='range'&&S.mode!=='pputt')k93Send({rs:{'.sv':{increment:1}},l:{'.sv':'timestamp'}})}catch(e){}return k.apply(this,arguments)}}
  {const k=endRound;endRound=function(){const r=k.apply(this,arguments);try{if(S.mode!=='range')k93Send({r:{'.sv':{increment:1}}})}catch(e){}return r}}
 }
 

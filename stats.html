@@ -30,7 +30,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
  <div class="kpi"><div class="v" id="kV">–</div><div class="k">visits (times the game was opened)</div></div>
  <div class="kpi"><div class="v" id="kT">–</div><div class="k">total time played</div></div>
  <div class="kpi"><div class="v" id="kA">–</div><div class="k">average time per player per day</div></div>
- <div class="kpi"><div class="v" id="kR">–</div><div class="k">rounds finished</div></div>
+ <div class="kpi"><div class="v" id="kR">–</div><div class="k">rounds started</div></div>
  <div class="kpi"><div class="v" id="kN">–</div><div class="k">new players</div></div>
 </div>
 <div class="grid2">
@@ -41,11 +41,13 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
  <div class="card"><h2>Devices</h2><div class="note">Players in this period by device type</div><div class="dev" id="dev"></div></div>
  <div class="card"><h2>Day by day</h2><div class="note">Most recent first</div><div style="max-height:260px;overflow:auto"><table id="tbl"></table></div></div>
 </div>
-<div class="foot">Players are counted by the game's random Player ID, so the same person on two devices (or after clearing their browser) counts twice. Visits from the Claude preview link aren't counted, only fairwaypro.github.io. Updates every minute.</div>
+<div class="foot">Players are counted by the game's random Player ID, so the same person on two devices (or after clearing their browser) counts twice. Visits from the Claude preview link aren't counted, only fairwaypro.github.io. Rounds count when a round is started, finished or not (days before Dec 14, 2026 only recorded finished rounds). Updates every minute.</div>
 </div>
 <script>
 const DB='https://fairway-pro-league-default-rtdb.firebaseio.com';let RAW={},RANGE=7;
 const $=id=>document.getElementById(id);
+// rounds started; days from before the game counted starts only have rounds finished, so those are used there
+function k93R(e){return e&&e.rs!=null?(+e.rs||0):(+(e&&e.r)||0)}
 function dayKey(d){return d.toLocaleDateString('en-CA',{timeZone:'America/New_York'})}
 function fmtDur(s){s=Math.round(s);if(s<60)return s+'s';const m=Math.round(s/60);if(m<60)return m+'m';const h=Math.floor(m/60);return h+'h '+(m%60)+'m'}
 function lastDays(n){const out=[],now=new Date();for(let i=n-1;i>=0;i--){out.push(dayKey(new Date(now.getTime()-i*86400000)))}return out}
@@ -61,13 +63,13 @@ function svgBars(el,days,vals,fmt){const W=el.clientWidth||480,H=el.clientHeight
 function render(){const all=Object.keys(RAW).sort();const days=RANGE?lastDays(RANGE):(all.length?(()=>{const out=[];let d=new Date(all[0]+'T12:00:00');const end=new Date();while(d<=end){out.push(dayKey(d));d=new Date(d.getTime()+86400000)}return out})():lastDays(7));
  const firstSeen={};for(const d of all)for(const p in RAW[d])if(!(p in firstSeen))firstSeen[p]=d;
  const U=new Set(),dev={};let V=0,T=0,R=0,pd=0,newP=0;const perU=[],perT=[];
- for(const d of days){const r=RAW[d]||{};let u=0,t=0;for(const p in r){const e=r[p]||{};U.add(p);u++;t+=+e.s||0;V+=+e.v||0;R+=+e.r||0;if(e.dev)dev[p]=e.dev}perU.push(u);perT.push(t/60);T+=t;pd+=u}
+ for(const d of days){const r=RAW[d]||{};let u=0,t=0;for(const p in r){const e=r[p]||{};U.add(p);u++;t+=+e.s||0;V+=+e.v||0;R+=k93R(e);if(e.dev)dev[p]=e.dev}perU.push(u);perT.push(t/60);T+=t;pd+=u}
  for(const p of U)if(days.includes(firstSeen[p]))newP++;
  $('kU').textContent=U.size.toLocaleString();$('kV').textContent=V.toLocaleString();$('kT').textContent=fmtDur(T);$('kA').textContent=pd?fmtDur(T/pd):'–';$('kR').textContent=R.toLocaleString();$('kN').textContent=newP.toLocaleString();
  svgBars($('c1'),days,perU,(v,ax)=>ax?Math.round(v):(v+' player'+(v===1?'':'s')));svgBars($('c2'),days,perT,(v,ax)=>ax?Math.round(v):(Math.round(v)+' min'));
  const dc={computer:0,phone:0,tablet:0};for(const p of U)dc[dev[p]||'computer']=(dc[dev[p]||'computer']||0)+1;const dm=Math.max(1,...Object.values(dc));
  $('dev').innerHTML=Object.entries(dc).map(([k,v])=>`<div><span>${k[0].toUpperCase()+k.slice(1)}</span><i style="width:${v/dm*100}%"></i><span style="text-align:right">${v} (${U.size?Math.round(v/U.size*100):0}%)</span></div>`).join('');
- $('tbl').innerHTML='<tr><th>Day</th><th>Players</th><th>Visits</th><th>Time</th><th>Rounds</th></tr>'+days.slice().reverse().map((d,ri)=>{const i=days.length-1-ri,r=RAW[d]||{};let v=0,rr=0;for(const p in r){v+=+r[p].v||0;rr+=+r[p].r||0}return`<tr><td>${d}</td><td>${perU[i]}</td><td>${v}</td><td>${fmtDur(perT[i]*60)}</td><td>${rr}</td></tr>`}).join('')}
+ $('tbl').innerHTML='<tr><th>Day</th><th>Players</th><th>Visits</th><th>Time</th><th>Rounds started</th></tr>'+days.slice().reverse().map((d,ri)=>{const i=days.length-1-ri,r=RAW[d]||{};let v=0,rr=0;for(const p in r){v+=+r[p].v||0;rr+=k93R(r[p])}return`<tr><td>${d}</td><td>${perU[i]}</td><td>${v}</td><td>${fmtDur(perT[i]*60)}</td><td>${rr}</td></tr>`}).join('')}
 async function load(){try{const r=await fetch(DB+'/stats/d.json',{cache:'no-store'});if(r.status===401||r.status===403){$('msg').style.display='block';$('msg').innerHTML='The stats storage isn\'t switched on yet. In the Firebase console (project <b>fairway-pro-league</b> → Realtime Database → Rules) add the <b>stats</b> rule, then reload this page.';$('upd').textContent='Waiting for the Firebase rule';return}
   RAW=(await r.json())||{};$('msg').style.display='none';$('upd').textContent='Updated '+new Date().toLocaleTimeString()+' · times are US Eastern';render()}catch(e){$('upd').textContent='Could not load stats. Check your internet and reload.'}}
 $('rng').onclick=e=>{const b=e.target.closest('button');if(!b)return;RANGE=+b.dataset.d;$('rng').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));render()};
