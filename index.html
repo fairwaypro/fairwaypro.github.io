@@ -14880,19 +14880,26 @@ try{const k=pkAct;pkAct=function(a){const m={k120com:'com',k120cad:'cad',k120big
 k120Apply();
 
 // ---------- p121 (Dec 2026): one normal shot, 5 spin buttons, you play the wind yourself ----------
-// 1) No special shot types (punch, flop, stinger, power drive, knockdown...) and no flight-height picker: every shot is a normal shot.
-{const k=prepareShot;prepareShot=function(){const r=k.apply(this,arguments);try{S.stype=0;S.hgt=0;k121Spin(2)}catch(e){}return r}}
-{const k=shoot;shoot=function(){try{S.stype=0;S.hgt=0}catch(e){}return k.apply(this,arguments)}}
+// 1) No special shot types (punch, flop, stinger, power drive, knockdown...): every shot is a normal shot.
+{const k=prepareShot;prepareShot=function(){const r=k.apply(this,arguments);try{S.stype=0;k121Spin(2);k121Hgt(2)}catch(e){}return r}}
+{const k=shoot;shoot=function(){try{S.stype=0}catch(e){}return k.apply(this,arguments)}}
 try{pkStypeNext=function(){};pkHgtNext=function(){};$('#stype').onclick=null;$('#hgt').onclick=null}catch(e){}
 try{LS.set('fp_hgt',0);S.hgt=0;const rw=$('#stype')&&$('#stype').closest('.lie');if(rw)rw.style.display='none'}catch(e){}
+// 1b) flight height is back, as five buttons like Shape and Spin
+try{if(!HGT.some(h=>h.n==='High'))HGT.push({n:'High',m:1.15,wind:1.07,roll:.9})}catch(e){}
+const K121H={nm:['Very low','Low','Normal','High','Max high'],idx:[3,2,0,4,1],i:2};
+function k121Hgt(i){K121H.i=clamp(i,0,4);S.hgt=K121H.idx[K121H.i];try{updPreview()}catch(e){}k121HgtHud()}
+function k121HgtHud(){const r=$('#k121h');if(!r)return;r.hidden=S.club===13;r.querySelectorAll('[data-k121h]').forEach(b=>b.classList.toggle('on',+b.dataset.k121h===K121H.i))}
 // 2) spin: five buttons, like the shape buttons (backspin pulls up on the green, topspin runs out)
 const K121={nm:['Max back','Backspin','Normal','Topspin','Max top'],v:[-1,-.5,0,.5,1],i:2};
-document.head.insertAdjacentHTML('beforeend','<style>#stype,#hgt,#spinw{display:none!important}#k121row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:6px 6px 0}#k121row span{font-size:13px;color:var(--dim);margin-right:2px}#k121row .mini2{padding:3px 9px;font-size:12px}#k121row .mini2.on{background:#e8c35a;color:#1b1a10;border-color:#e8c35a}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>#stype,#hgt,#spinw{display:none!important}#k121row,#k121h{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:6px 6px 0}#k121row span,#k121h span{font-size:13px;color:var(--dim);margin-right:2px}#k121row .mini2,#k121h .mini2{padding:3px 9px;font-size:12px}#k121row .mini2.on,#k121h .mini2.on{background:#e8c35a;color:#1b1a10;border-color:#e8c35a}</style>');
 (function(){const r=document.createElement('div');r.className='lie';r.id='k121row';r.innerHTML='<span>Spin</span>'+K121.nm.map((n,i)=>`<button class="mini2" data-k121="${i}">${n}</button>`).join('');
- const after=$('#k20row')||$('#k2row');if(after)after.after(r);r.addEventListener('click',e=>{const b=e.target.closest('[data-k121]');if(!b||S.phase!=='ready'||S.club===13)return;k121Spin(+b.dataset.k121);try{toast(K121.nm[K121.i]+' spin',900)}catch(e){}})})();
+ const after=$('#k20row')||$('#k2row');if(after)after.after(r);
+ const rh=document.createElement('div');rh.className='lie';rh.id='k121h';rh.innerHTML='<span>Height</span>'+K121H.nm.map((n,i)=>`<button class="mini2" data-k121h="${i}">${n}</button>`).join('');r.after(rh);
+ rh.addEventListener('click',e=>{const b=e.target.closest('[data-k121h]');if(!b||S.phase!=='ready'||S.club===13)return;k121Hgt(+b.dataset.k121h);try{toast(K121H.nm[K121H.i]+' flight',900)}catch(e){}});r.addEventListener('click',e=>{const b=e.target.closest('[data-k121]');if(!b||S.phase!=='ready'||S.club===13)return;k121Spin(+b.dataset.k121);try{toast(K121.nm[K121.i]+' spin',900)}catch(e){}})})();
 function k121Spin(i){K121.i=clamp(i,0,4);S.spin={x:0,y:K121.v[K121.i]};try{drawSpin()}catch(e){}try{updPreview()}catch(e){}k121Hud()}
 function k121Hud(){const r=$('#k121row');if(!r)return;r.hidden=S.club===13;r.querySelectorAll('[data-k121]').forEach(b=>b.classList.toggle('on',+b.dataset.k121===K121.i))}
-{const k=updHUD;updHUD=function(){const r=k.apply(this,arguments);try{k121Hud()}catch(e){}return r}}
+{const k=updHUD;updHUD=function(){const r=k.apply(this,arguments);try{k121Hud();k121HgtHud()}catch(e){}return r}}
 addEventListener('keydown',e=>{if(S.phase!=='ready'||S.club===13||e.target.closest('input,textarea'))return;if(e.key===';')k121Spin(K121.i-1);else if(e.key==="'")k121Spin(K121.i+1)});
 // 3) wind: the game no longer adjusts for it. The aim line, landing ring and club suggestion ignore the wind, and the wind ruler is gone.
 //    The wind arrow and mph still show, and the wind still moves the ball, so you aim and club for it yourself.
