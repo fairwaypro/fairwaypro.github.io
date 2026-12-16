@@ -14910,6 +14910,89 @@ try{const k=k2Ticks;k2Ticks=function(){try{k2TickL.visible=false}catch(e){}}}cat
 // the caddie no longer tells you to club up or down for the wind
 try{const k=k120Say;k120Say=function(who,i,p){if(who==='caddie'&&(i===1||i===2))return;return k.apply(this,arguments)}}catch(e){}
 
+// ---------- p122 (Dec 2026): Story missions are real rounds. 7 chapters x 10 missions, each a match or round at a course ----------
+// Types: beat = stroke play against a rival who plays alongside you; match = hole-by-hole match play against a rival;
+//        field = you plus 3 golfers, finish first; target = solo round, shoot the score or better (to par).
+// Win a mission to unlock the next one. After all 10, the chapter's story choice opens (same story and choices as before).
+const K122={act:null};
+const K122C=[
+ [['First tee jitters','target',5,'9f',8,'sunny'],['Gus’s challenge','beat',5,'9f','Gus','sunny'],['Pro shop skins','match',5,'9b','Tina Alvarez','sunny'],['Mind the geese','target',4,'9f',7,'windy'],['Twilight league','field',4,'9f',null,'twilight'],
+  ['The caddie shack bet','match',4,'9b','Benny Moss','sunny'],['Morning dew','target',5,'9b',6,'dew'],['Club qualifier','field',5,'9f',null,'morning'],['Club semifinal','match',4,'9b','Hal Brewer','sunny'],['Club championship','beat',5,'18','Marge Kowalski','sunny']],
+ [['The bet','beat',6,'9f','Dale Rourke','sunny'],['Break 90 pace','target',6,'9f',7,'sunny'],['Dale’s home course','match',6,'9b','Dale Rourke','sunny'],['Rain delay','target',5,'9f',6,'rain'],['Dale’s foursome','field',6,'9b',null,'sunny'],
+  ['New face in town','beat',4,'9f','Mia Okafor','morning'],['Windy Wednesday','match',5,'9f','Dale Rourke','windy'],['Club pro test','target',6,'9b',5,'sunny'],['Grudge match','match',5,'9b','Dale Rourke','afternoon'],['Dale’s 18','beat',6,'18','Dale Rourke','sunny']],
+ [['Visor photo shoot','target',2,'9f',6,'sunny'],['Pete’s charity day','field',2,'9b',null,'sunny'],['The burger bet','beat',6,'9f','Big Pete','noon'],['Island green nerves','target',2,'9b',5,'sunny'],['Sponsor’s guest','match',2,'9f','Tomás Vega','sunny'],
+  ['Media day','beat',6,'9b','Priya Nair','overcast'],['Marsh wind','target',2,'9f',5,'windy'],['Pro-am pairing','field',6,'9f',null,'sunny'],['Sponsor showdown','match',2,'9b','Jonas Keller','sunset'],['Big Pete’s Classic','field',2,'18',null,'sunny']],
+ [['Headline hunt','target',1,'9f',5,'sunny'],['Cliffside duel','match',1,'9f','Lena Park','sunny'],['Links lesson','target',3,'9f',6,'windy'],['The reporter’s round','beat',3,'9b','Ravi Shah','overcast'],['Fog on the bluff','target',1,'9b',5,'fog'],
+  ['Old course, new star','field',3,'9f',null,'sunny'],['Rival columnist','match',1,'9b','Sam Whitlock','sunny'],['Burns and pot bunkers','beat',3,'9b','Mia Okafor','windy'],['Front-page round','target',1,'9f',4,'sunny'],['The feature story','field',3,'18',null,'sunny']],
+ [['Dale’s new driver','beat',7,'9f','Dale Rourke','sunny'],['Scouting the Upper','target',8,'9f',4,'sunny'],['Crowd at the first tee','match',7,'9b','Dale Rourke','sunny'],['Summit wind','target',8,'9b',4,'windy'],['Practice partner','beat',8,'9f','Jonas Keller','morning'],
+  ['Three-way grudge','field',7,'9b',null,'sunny'],['The Sahara','target',7,'9b',3,'sunny'],['Match of the summer','match',8,'9f','Dale Rourke','afternoon'],['Final tune-up','beat',8,'9b','Lena Park','sunny'],['The rematch','match',7,'18','Dale Rourke','sunny']],
+ [['Monday qualifier','target',0,'9f',3,'sunny'],['Rookie pairing','beat',0,'9b','Tomás Vega','sunny'],['Amen Corner','target',0,'9b',3,'sunny'],['Regional event, round 1','field',2,'9f',null,'sunny'],['Island green Sunday','match',2,'9b','Priya Nair','sunny'],
+  ['Practice with the pros','beat',0,'9f','Ravi Shah','morning'],['Sunset finish','target',2,'9b',2,'sunset'],['Regional event, round 2','field',0,'9b',null,'sunny'],['Head to head','match',0,'9f','Sam Whitlock','sunny'],['Regional tour final','field',0,'18',null,'sunny']],
+ [['Homecoming','beat',5,'9f','Gus','sunny'],['Gus’s revenge','match',5,'9b','Gus','sunny'],['Geese on parade','target',4,'9f',2,'sunny'],['Dale’s last stand','beat',4,'9b','Dale Rourke','sunny'],['Muni invitational, round 1','field',5,'9f',null,'morning'],
+  ['Harbor wind','target',5,'9b',1,'windy'],['Muni invitational, round 2','field',4,'9b',null,'sunny'],['Old friends','match',6,'9f','Mia Okafor','sunny'],['Under par','target',4,'9f',0,'sunny'],['Champion of the Muni','field',5,'18',null,'sunny']]];
+const K122T={beat:'Stroke play',match:'Match play',field:'Tournament',target:'Solo round'};
+function k122St(){const s=k24St();if(s.m==null)s.m=0;if(!s.mw)s.mw={};return s}
+function k122Goal(d){const n=d[3]==='18'?18:9;if(d[1]==='target')return`Shoot ${d[4]>0?'+'+d[4]:d[4]===0?'even par':d[4]} or better over ${n} holes`;
+ if(d[1]==='beat')return`Beat ${d[4]} over ${n} holes (fewer total strokes)`;if(d[1]==='match')return`Win more holes than ${d[4]} over ${n} holes`;return`Finish first against 3 golfers over ${n} holes`}
+function k122Pay(ch,i){return 30+ch*15+(i===9?60:0)}
+function k122Sk(ch,i,extra){const t=(ch+i/10)/6.6+(extra||0);return{bias:.95-1.12*Math.min(1,t),sd:.95-.25*Math.min(1,t),ace:.002+.006*Math.min(1,t)}}
+// ---- Story page ----
+k24Menu=function(msg){const s=k122St(),n=K24.ch.length,cur=K24.ch[s.n],ms=K122C[s.n]||[],done=Math.min(s.n,n),tot=s.fans+s.calm,rep=tot?Math.round(s.fans/tot*100):50,pct=Math.round((done+(cur?s.m/10:0))/n*100);
+ let body='';
+ if(!cur)body=`<div class="k63m">You finished every chapter. Your choices made you a ${s.fans>s.calm?'crowd favourite':'quiet professional'}. Replay any chapter’s missions below for fun.</div>`;
+ else{body+=`<div class="k122intro"><b>Chapter ${s.n+1}: ${esc(cur.n)}</b><p>${cur.t}</p></div>`;
+  if(s.m>=10)body+=`<div class="k122ch"><b>Chapter complete! What do you do?</b>${cur.ch.map((x,j)=>`<button class="mb primary" data-pk="story:pick:${j}">${x[0]}</button>`).join('')}<div class="sm">Chapter reward: ${cur.r} coins</div></div>`;
+  body+='<div class="k122ml">'+ms.map((d,i)=>{const st=i<s.m?'done':i===s.m?'next':'lock',c=COURSES[d[2]];
+   return`<div class="k122mi ${st}"><div class="k122n">${i<s.m?'✓':i+1}</div><div class="k122b"><div class="k122t"><b>${esc(d[0])}</b><span>${K122T[d[1]]} · ${d[3]==='18'?18:9} holes</span></div>
+   <div class="sm">${esc(c?c.name:'')} · ${k122Goal(d)}</div>${st==='next'?`<button class="mb primary" data-pk="story:play:${i}">Play mission · ${k122Pay(s.n,i)} coins</button>`:st==='done'?`<button class="mb" data-pk="story:play:${i}">Replay</button>`:''}</div></div>`}).join('')+'</div>'}
+ if(s.c.length)body+='<div class="sm" style="margin-top:14px">Past chapters</div>'+s.c.map((x,i)=>`<div class="card" style="margin-top:6px"><b>${esc(x.n)}</b><div class="sm">You chose: ${esc(x.a)}</div><button class="mb" style="margin-top:6px" data-pk="story:replay:${i}">Replay a mission</button></div>`).join('');
+ openMenu(`<div class="hdr"><button class="back" data-go="home" aria-label="Back">‹</button><h2 style="display:none">Story</h2></div>
+ <div class="k63h">${k63Scene()}<div class="k63ho"><span>CAREER STORY</span><h2>${cur?esc(cur.n):'Champion of the Muni'}</h2><p>${cur?`Chapter ${s.n+1} of ${n} · Mission ${Math.min(10,s.m+1)} of 10`:'Every chapter complete'}</p><div class="k63hb"><i style="width:${pct}%"></i></div></div></div>
+ ${msg?`<div class="k63m">${msg}</div>`:''}
+ <div class="k63st"><div><b>${s.n*10+(cur?s.m:0)}</b><span>Missions won</span></div><div><b>${s.fans}</b><span>Fans</span></div><div><b>${s.calm}</b><span>Calm</span></div><div><b>${done}/${n}</b><span>Chapters</span></div></div>
+ <div class="k63rep"><span>Quiet pro</span><div><i style="left:${rep}%"></i></div><span>Crowd favourite</span></div>${body}`);try{M.classList.add('k63s')}catch(e){}};
+function k122Replay(ch){const s=k122St(),ms=K122C[ch];if(!ms)return;openMenu(`<div class="hdr"><button class="back" data-pk="story" aria-label="Back">‹</button><h2>${esc(K24.ch[ch].n)}</h2></div><div class="sm">Replay any mission. Replays don’t pay coins or change your story.</div><div class="k122ml">`+ms.map((d,i)=>`<div class="k122mi done"><div class="k122n">${i+1}</div><div class="k122b"><div class="k122t"><b>${esc(d[0])}</b><span>${K122T[d[1]]} · ${d[3]==='18'?18:9} holes</span></div><div class="sm">${esc(COURSES[d[2]].name)} · ${k122Goal(d)}</div><button class="mb" data-pk="story:rp:${ch}:${i}">Play</button></div></div>`).join('')+'</div>')}
+k24Pick=function(i){const s=k122St(),cur=K24.ch[s.n];if(!cur||s.m<10)return k24Menu();const c=cur.ch[i];if(!c)return;s.c.push({n:cur.n,a:c[0]});if(c[2]==='fans')s.fans++;else if(c[2]==='calm')s.calm++;else s.tip++;s.n++;s.m=0;k24Save(s);
+ const P=prof();P.money=(P.money||0)+cur.r;LS.set('fp_career',P);try{k22XP&&k22XP(cur.r,0)}catch(e){}k24Menu(`${c[1]}<br><b>+${cur.r} coins</b>${K24.ch[s.n]?`<br>Chapter ${s.n+1}, <b>${esc(K24.ch[s.n].n)}</b>, has begun.`:''}`)};
+// ---- play a mission ----
+function k122Play(ch,i,replay){const s=k122St();if(!replay&&(ch!==s.n||i>s.m))return k24Menu();const d=K122C[ch]&&K122C[ch][i];if(!d)return;
+ K122.act={ch,i,d,replay:!!replay};try{closeMenu()}catch(e){}S.daily=null;S.chal=null;S.k24open=0;S.ci=d[2];S.holes=olHoles(d[3]);S.wx=d[5]||'sunny';S.np=1;S.names=['You','P2','P3','P4'];
+ if(d[1]==='target'){S.mode='quick';S.opp=0}else{S.mode='vs';S.opp=d[1]==='field'?3:1;S.diff=1}
+ S.k122=1;ball.visible=true;startRound();try{K18.dirty=1}catch(e){}}
+{const k=startRound;startRound=function(){const go=S.k122;S.k122=0;if(!go)K122.act=null;const r=k.apply(this,arguments);
+ try{const a=K122.act;if(go&&a&&S.mode==='vs'){const ais=S.players.filter(p=>p.ai);const pool=['Mia Okafor','Tomás Vega','Priya Nair','Jonas Keller','Lena Park','Ravi Shah','Sam Whitlock','Dale Rourke'].filter(x=>x!==a.d[4]).sort(()=>Math.random()-.5);
+  ais.forEach((p,j)=>{if(a.d[1]==='field'){p.name=pool[j];p.sk=k122Sk(a.ch,a.i,(j-1)*.08)}else{p.name=a.d[4];p.sk=k122Sk(a.ch,a.i,a.d[3]==='18'?.05:0)}})}
+  if(go&&a)later(()=>{try{toast(`📖 ${a.d[0]}: ${k122Goal(a.d)}`,4200)}catch(e){}},1800)}catch(e){}return r}}
+{const k=home;home=function(){K122.act=null;return k.apply(this,arguments)}}
+// ---- result ----
+{const k=endRound;endRound=function(t){const a=K122.act;const r=k.apply(this,arguments);try{if(!a)return r;K122.act=null;const me=S.players.find(p=>p.me)||S.players[0],n=S.holes.length;
+ if(me.scores.slice(0,n).some(v=>v==null))return r;const mine=me.scores.slice(0,n).reduce((x,y)=>x+y,0),par=S.pars.slice(0,n).reduce((x,y)=>x+y,0),d=a.d;let win=false,line='';
+ if(d[1]==='target'){win=mine-par<=d[4];line=`You shot ${mine} (${fmtPar(mine-par)}). Target: ${d[4]>0?'+'+d[4]:d[4]===0?'E':d[4]}.`}
+ else if(d[1]==='beat'){const o=S.players.find(p=>p.ai),os=o.scores.slice(0,n).reduce((x,y)=>x+(y||0),0);win=mine<os;line=mine===os?`Tied with ${o.name} on ${mine}. A tie isn’t a win.`:`You ${mine}, ${o.name} ${os}.`}
+ else if(d[1]==='match'){const o=S.players.find(p=>p.ai);let w=0,l=0;for(let h=0;h<n;h++){if(me.scores[h]<o.scores[h])w++;else if(me.scores[h]>o.scores[h])l++}win=w>l;line=`Holes won: you ${w}, ${o.name} ${l}, halved ${n-w-l}.`+(w===l?' All square isn’t a win.':'')}
+ else{const tots=S.players.map(p=>p.scores.slice(0,n).reduce((x,y)=>x+(y||0),0)),best=Math.min(...tots);win=mine===best;const pos=1+tots.filter(x=>x<mine).length;line=`You finished ${win?(tots.filter(x=>x===best).length>1?'tied first':'first'):pos+(['st','nd','rd'][pos-1]||'th')} with ${mine}.`}
+ let msg='';const s=k122St();
+ if(win&&!a.replay&&a.ch===s.n&&a.i===s.m){s.m++;const pay=k122Pay(a.ch,a.i);const P=prof();P.money=(P.money||0)+pay;LS.set('fp_career',P);try{k22XP&&k22XP(pay,0)}catch(e){}k24Save(s);
+  msg=`<b>Mission won!</b> +${pay} coins.`+(s.m>=10?` Chapter ${a.ch+1} complete: your story choice is waiting in Story.`:` Next: ${esc(K122C[a.ch][s.m][0])}.`)}
+ else if(win)msg='<b>Mission won!</b> (replay)';else msg='<b>Mission not won.</b> Try it again from Story.';
+ const mb=$('#modal .mbox');if(mb){const h2=mb.querySelector('h2');if(h2)h2.textContent=win?'Mission won!':'Mission failed';const dv=document.createElement('div');dv.className='card k122res'+(win?' w':'');dv.style.margin='10px 0';
+  dv.innerHTML=`<b>📖 ${esc(d[0])}</b><div class="sm">${esc(line)}<br>${msg}</div><button class="mb primary" data-a="home" data-k122="1" style="margin-top:8px">${win?'Back to Story':'Open Story'}</button>`;const act=mb.querySelector('.mact');act?mb.insertBefore(dv,act):mb.appendChild(dv);S.endHTML=mb.innerHTML}
+ if(win)try{sfx.cheer()}catch(e){}}catch(e){console.error(e)}return r}}
+{const k=pkAct;pkAct=function(a){if(typeof a==='string'){if(a.startsWith('story:play:')){const s=k122St(),i=+a.split(':')[2];return k122Play(s.n,i,i<s.m)}
+  if(a.startsWith('story:replay:'))return k122Replay(+a.split(':')[2]);if(a.startsWith('story:rp:')){const p=a.split(':');return k122Play(+p[2],+p[3],true)}}return k.apply(this,arguments)}}
+(function(){const st=document.createElement('style');st.textContent=`
+.k122intro{margin:12px 0;padding:14px 16px;border-radius:16px;background:rgba(10,22,15,.9);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}.k122intro p{margin:6px 0 0;opacity:.9;line-height:1.45}
+.k122ch{margin:10px 0;padding:14px 16px;border-radius:16px;background:linear-gradient(110deg,#3a2a06,#7a5a10);box-shadow:inset 0 0 0 1.5px rgba(255,226,122,.6)}.k122ch .mb{display:block;width:100%;margin-top:8px}
+.k122ml{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.k122mi{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;background:rgba(10,22,15,.9);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.k122mi.next{background:rgba(44,38,14,.94);box-shadow:inset 0 0 0 1.5px #e8c35a}.k122mi.lock{opacity:.5}
+.k122n{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:rgba(255,255,255,.1)}.k122mi.done .k122n{background:#2f7a3a}.k122mi.next .k122n{background:#e8c35a;color:#1b1a10}
+.k122b{flex:1;min-width:0}.k122t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.k122t span{font-size:12px;opacity:.75;text-transform:uppercase;letter-spacing:.06em}.k122b .mb{margin-top:8px;padding:8px 16px;font-size:14px;min-height:0;width:auto}.k122mi.done .k122b .mb{padding:5px 12px;font-size:12px;opacity:.85}
+.k122res.w{box-shadow:inset 0 0 0 1.5px #7bffb0}`;document.head.appendChild(st)})();
+K24.ch.forEach(c=>{c.need=0});
+
+try{document.getElementById('modal').addEventListener('click',e=>{const b=e.target.closest('[data-k122]');if(b)setTimeout(()=>{try{k24Menu()}catch(x){}},60)})}catch(e){}
+
 buildGolfer();applyAvatar();resize();home();requestAnimationFrame(loop);
 }
 
